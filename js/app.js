@@ -66,7 +66,7 @@ const crearImagenDeporte = (torneo) => {
   if (imagenUrl) {
     const imagen = document.createElement("img");
     imagen.src = imagenUrl;
-    imagen.alt = `Imagen de ${torneo.deporte || "deporte"}`;
+    imagen.alt = "";
     imagen.loading = "lazy";
     imagen.addEventListener("error", () => imagen.remove());
     contenedor.append(imagen);
@@ -180,10 +180,12 @@ const crearTarjeta = (torneo) => {
   } else {
     botonInscribirme.textContent = "Inscribirme";
   }
+  botonInscribirme.setAttribute("aria-label", `${botonInscribirme.textContent}: ${torneo.nombre || "torneo"}`);
   botonInscribirme.addEventListener("click", () => {
     if (torneosInscritos.has(torneo.id) || estado !== "abierto" || cuposAgotados) return;
     abrirFormularioInscripcion(torneo).catch((error) => {
-      mostrarErrorInscripcion(`No se pudo abrir la inscripción. ${error.message}`);
+      console.error(error);
+      mostrarErrorInscripcion("No se pudo abrir la inscripción. Revisa tu conexión e inténtalo de nuevo.");
       if (!dialogoInscripcion.open) dialogoInscripcion.showModal();
     });
   });
@@ -214,7 +216,8 @@ const cargarTorneos = async () => {
   });
 
   if (error) {
-    mostrarError("No pudimos cargar los torneos. Revisa tu conexión y las credenciales de Supabase.");
+    console.error(error);
+    mostrarError("No pudimos cargar los torneos. Revisa tu conexión a internet y vuelve a cargar la página.");
     return;
   }
 
@@ -228,9 +231,8 @@ const cargarTorneos = async () => {
     "contar_inscripciones_por_torneo"
   );
   if (errorConteos) {
-    erroresCarga.push(
-      `No se pudieron cargar los cupos ocupados. Ejecuta la migración contadores_y_gestion_inscripciones. ${errorConteos.message}`
-    );
+    console.error(errorConteos);
+    erroresCarga.push("No pudimos mostrar los cupos disponibles. Recarga la página; si sigue igual, avisa a los organizadores.");
   } else {
     data.forEach((torneo) => conteosInscripciones.set(torneo.id, 0));
     (conteos || []).forEach((registro) =>
@@ -240,7 +242,8 @@ const cargarTorneos = async () => {
 
   const { data: sesion, error: errorSesion } = await supabaseClient.auth.getSession();
   if (errorSesion) {
-    erroresCarga.push(`No pudimos comprobar tus inscripciones. ${errorSesion.message}`);
+    console.error(errorSesion);
+    erroresCarga.push("No pudimos comprobar tus inscripciones. Recarga la página para intentarlo de nuevo.");
   } else if (sesion.session?.user) {
     const { data: inscripciones, error } = await supabaseClient
       .from("inscripciones")
@@ -248,7 +251,8 @@ const cargarTorneos = async () => {
       .eq("usuario_id", sesion.session.user.id);
 
     if (error) {
-      erroresCarga.push(`No pudimos comprobar tus inscripciones. ${error.message}`);
+      console.error(error);
+      erroresCarga.push("No pudimos comprobar tus inscripciones. Recarga la página para intentarlo de nuevo.");
     } else {
       inscripciones.forEach((inscripcion) => torneosInscritos.add(inscripcion.torneo_id));
     }
@@ -283,7 +287,7 @@ const actualizarNavegacion = async () => {
   if (puedeGestionarEventos(perfil?.rol)) {
     const enlaceCrearEvento = document.createElement("a");
     enlaceCrearEvento.href = "eventos.html";
-    enlaceCrearEvento.textContent = "Crear evento";
+    enlaceCrearEvento.textContent = "Gestionar eventos";
     enlacesCuenta.push(enlaceCrearEvento);
   }
   enlacesCuenta.push(enlacePerfil);
@@ -295,7 +299,8 @@ const actualizarNavegacion = async () => {
   cerrarSesion.addEventListener("click", async () => {
     const { error: errorSalida } = await supabaseClient.auth.signOut();
     if (errorSalida) {
-      mostrarError(`No se pudo cerrar sesión: ${errorSalida.message}`);
+      console.error(errorSalida);
+      mostrarError("No se pudo cerrar la sesión. Inténtalo de nuevo.");
       return;
     }
     window.location.reload();
@@ -319,10 +324,6 @@ dialogoInscripcion.addEventListener("close", () => {
 
 document.getElementById("cerrar-inscripcion").addEventListener("click", cerrarDialogoInscripcion);
 document.getElementById("cancelar-inscripcion").addEventListener("click", cerrarDialogoInscripcion);
-dialogoInscripcion.addEventListener("click", (evento) => {
-  if (evento.target === dialogoInscripcion) cerrarDialogoInscripcion();
-});
-
 formularioInscripcion.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limpiarMensajeInscripcion();
@@ -352,20 +353,24 @@ formularioInscripcion.addEventListener("submit", async (evento) => {
       const mensaje = yaInscrito
         ? "Ya tienes una inscripción para este torneo."
         : error.code === "PGRST202" || error.message.includes("registrar_inscripcion")
-          ? "Supabase no encuentra registrar_inscripcion. Ejecuta completo el SQL de supabase/migrations/20261104212000_reparar_tabla_inscripciones.sql en el proyecto conectado, revisa que termine sin error y vuelve a intentar."
-          : error.message;
+          ? "El servicio de inscripciones no está disponible por ahora. Inténtalo más tarde o avisa a los organizadores."
+          : "Revisa tu conexión y vuelve a pulsar «Confirmar inscripción». Tus datos siguen en el formulario.";
+      console.error(error);
       mostrarErrorInscripcion(`No se pudo enviar la inscripción. ${mensaje}`);
       return;
     }
 
+    const nombreInscrito = torneoSeleccionado.nombre || "el torneo";
     marcarComoInscrito(torneoSeleccionado.id);
     cerrarDialogoInscripcion();
     await cargarTorneos();
-    mensajeInscripcionOk.textContent = "Tu inscripción fue enviada correctamente.";
+    mensajeInscripcionOk.textContent = `Quedaste inscrito en «${nombreInscrito}». Verás “Ya inscrito” en la tarjeta del torneo.`;
     mensajeInscripcionOk.hidden = false;
     mensajeInscripcionOk.classList.add("visible");
+    mensajeInscripcionOk.scrollIntoView({ block: "nearest" });
   } catch (error) {
-    mostrarErrorInscripcion(`No se pudo enviar la inscripción. ${error.message}`);
+    console.error(error);
+    mostrarErrorInscripcion("No se pudo enviar la inscripción. Revisa tu conexión y vuelve a intentarlo.");
   } finally {
     botonEnviarInscripcion.disabled = false;
   }

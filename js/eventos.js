@@ -7,6 +7,7 @@ import {
 } from "./torneos-utils.js";
 
 const seccionCrear = document.getElementById("seccion-crear");
+const seccionSorteo = document.getElementById("seccion-sorteo");
 const formulario = document.getElementById("form-evento");
 const dialogoEvento = document.getElementById("dialogo-evento");
 const mensajeEventos = document.getElementById("mensaje-eventos");
@@ -75,9 +76,6 @@ document.getElementById("cerrar-modal-inscritos").addEventListener("click", () =
 document.getElementById("cerrar-usuarios").addEventListener("click", () => dialogoUsuarios.close());
 document.getElementById("cerrar-modal-usuarios").addEventListener("click", () => dialogoUsuarios.close());
 
-dialogoEvento.addEventListener("click", (evento) => {
-  if (evento.target === dialogoEvento) cerrarFormulario();
-});
 dialogoInscritos.addEventListener("click", (evento) => {
   if (evento.target === dialogoInscritos) dialogoInscritos.close();
 });
@@ -294,9 +292,10 @@ const crearTarjeta = (torneo) => {
     botonCancelar.className = "btn btn-cancelar-evento";
     botonCancelar.type = "button";
     botonCancelar.textContent = "Cancelar evento";
+    botonCancelar.setAttribute("aria-label", `Cancelar evento ${torneo.nombre || ""}`.trim());
     botonCancelar.disabled = estadoCalculado === "cancelado";
     botonCancelar.addEventListener("click", async () => {
-      if (!window.confirm(`¿Seguro que deseas cancelar "${torneo.nombre}"?`)) return;
+      if (!window.confirm(`¿Cancelar «${torneo.nombre}»? Las personas inscritas ya no podrán participar y no podrás reactivarlo desde esta página.`)) return;
       botonCancelar.disabled = true;
       const { data, error } = await supabaseClient
         .from("torneos")
@@ -313,7 +312,7 @@ const crearTarjeta = (torneo) => {
         mostrarMensaje(mensajeEventos, "No se canceló el evento. Verifica los permisos de edición.");
         return;
       }
-      mostrarMensaje(mensajeOk, "Evento cancelado.");
+      mostrarMensaje(mensajeOk, `Evento «${torneo.nombre}» cancelado.`);
       await cargarEventos();
     });
 
@@ -321,6 +320,7 @@ const crearTarjeta = (torneo) => {
     botonVerInscritos.className = "btn btn-ver-inscritos";
     botonVerInscritos.type = "button";
     botonVerInscritos.textContent = `Ver inscritos (${inscritos ?? "—"})`;
+    botonVerInscritos.setAttribute("aria-label", `Ver inscritos de ${torneo.nombre || "evento"}: ${inscritos ?? "sin dato"}`);
     botonVerInscritos.addEventListener("click", () => {
       mostrarInscritos(torneo).catch((error) => {
         mostrarMensaje(mensajeInscritos, `No se pudieron cargar los inscritos. ${error.message}`);
@@ -457,6 +457,7 @@ const iniciar = async () => {
   }
 
   seccionCrear.hidden = false;
+  seccionSorteo.hidden = !puedeGestionarEventos;
 
   if (rol === "administrador") {
     contadorUsuarios.hidden = false;
@@ -493,7 +494,7 @@ formulario.addEventListener("submit", async (evento) => {
   const datos = new FormData(formulario);
   const cupos = Number(datos.get("cupos"));
   if (!modoSoloFechas && (!Number.isInteger(cupos) || cupos < 1)) {
-    mostrarMensaje(mensajeError, "Los cupos deben ser un número entero mayor que cero.");
+    mostrarMensaje(mensajeError, "Escribe en «Cupos» un número entero de 1 en adelante, por ejemplo 16.");
     return;
   }
 
@@ -502,11 +503,11 @@ formulario.addEventListener("submit", async (evento) => {
   const inicioEvento = String(datos.get("fecha_inicio"));
   const finEvento = String(datos.get("fecha_fin"));
   if (inicioInscripciones > finInscripciones || inicioEvento > finEvento) {
-    mostrarMensaje(mensajeError, "La fecha de inicio no puede ser posterior a la fecha de fin.");
+    mostrarMensaje(mensajeError, "Revisa las fechas: cada inicio debe ser el mismo día o anterior a su fin.");
     return;
   }
   if (finInscripciones > inicioEvento) {
-    mostrarMensaje(mensajeError, "Las inscripciones deben finalizar antes de que comience el evento.");
+    mostrarMensaje(mensajeError, "Cambia «Fin de inscripciones»: debe ser el mismo día o antes del «Inicio del evento».");
     return;
   }
 
@@ -518,7 +519,7 @@ formulario.addEventListener("submit", async (evento) => {
     if (errorSesion || !sesionData.session?.user) {
       mostrarMensaje(
         mensajeError,
-        "Tu sesión de Supabase no está activa. Cierra sesión, vuelve a ingresar y prueba otra vez."
+        "Tu sesión expiró. Cierra sesión, vuelve a iniciarla y publica de nuevo."
       );
       return;
     }

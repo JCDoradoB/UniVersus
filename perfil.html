@@ -7,18 +7,23 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
-        <p class="logo"><a href="index.html">UniVersus</a></p>
+        <p class="logo">
+          <a href="index.html">
+            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
         <nav class="nav-links" aria-label="Cuenta">
-          <a id="crear-evento-nav" href="eventos.html" hidden>Crear evento</a>
+          <a id="crear-evento-nav" href="eventos.html" hidden>Gestionar eventos</a>
           <a href="perfil.html" aria-current="page">Mi perfil</a>
           <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
         </nav>
       </div>
     </header>
 
-    <main>
+    <main id="contenido" tabindex="-1">
       <section class="hero">
         <h1>Mi perfil</h1>
         <p>Consulta tus datos y administra la seguridad de tu cuenta.</p>
@@ -96,6 +101,7 @@
       </section>
     </main>
 
+    <script type="module" src="js/a11y.js"></script>
     <script type="module" src="js/perfil.js"></script>
   </body>
 </html>

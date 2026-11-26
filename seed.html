@@ -13,7 +13,11 @@
     -->
     <header class="site-header">
       <div class="header-inner">
-        <p class="logo"><a href="index.html">UniVersus</a></p>
+        <p class="logo">
+          <a href="index.html">
+            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
       </div>
     </header>
 
@@ -55,7 +59,7 @@
       const agregarLinea = (correo, mensaje, ok) => {
         const item = document.createElement("li");
         item.textContent = `${correo}: ${ok ? "éxito" : "error"} — ${mensaje}`;
-        item.style.color = ok ? "#2e7d32" : "#c8102e";
+        item.style.color = ok ? "#1b5e20" : "#a50d25";
         resultado.appendChild(item);
       };
 

@@ -7,17 +7,22 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
-        <p class="logo"><a href="index.html">UniVersus</a></p>
+        <p class="logo">
+          <a href="index.html">
+            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
         <nav class="nav-links" aria-label="Cuenta">
           <a href="login.html">Iniciar sesión</a>
-          <a href="register.html">Registrarse</a>
+          <a href="register.html" aria-current="page">Registrarse</a>
         </nav>
       </div>
     </header>
 
-    <main>
+    <main id="contenido" tabindex="-1">
       <section class="auth-card">
         <h1>Crear cuenta</h1>
         <p class="subtitulo">Regístrate para participar en los torneos de UniVersus.</p>
@@ -27,7 +32,7 @@
 
         <form id="form-registro" novalidate>
           <div class="form-grupo">
-            <label for="nombre">Nombre</label>
+            <label for="nombre">Nombre completo</label>
             <input id="nombre" name="nombre" type="text" autocomplete="name" required />
           </div>
           <div class="form-grupo">
@@ -100,17 +105,18 @@
                 <span id="nivel-password-progreso"></span>
               </div>
               <p id="nivel-password-texto" class="medidor-password-texto" aria-live="polite">
-                Escribe una contraseña para ver su nivel.
+                Usa 8 o más caracteres, con mayúsculas, minúsculas, números y un símbolo.
               </p>
             </div>
           </div>
-          <button class="btn" type="submit">Registrarme</button>
+          <button class="btn" type="submit">Crear mi cuenta</button>
         </form>
 
         <p class="auth-footer">¿Ya tienes cuenta? <a href="login.html">Inicia sesión</a></p>
       </section>
     </main>
 
+    <script type="module" src="js/a11y.js"></script>
     <script type="module" src="js/auth.js"></script>
   </body>
 </html>

@@ -48,7 +48,8 @@ const cargarPerfil = async () => {
   elementoNombre.textContent = perfil.nombre || "Sin nombre";
   elementoCorreo.textContent = usuario.email || "Sin correo";
   elementoPrograma.textContent = perfil.programa || "Sin especificar";
-  elementoRol.textContent = perfil.rol || "Participante";
+  const rolVisible = perfil.rol || "participante";
+  elementoRol.textContent = rolVisible.charAt(0).toUpperCase() + rolVisible.slice(1);
 
   const correoConfirmado = Boolean(usuario.email_confirmed_at);
   elementoEstado.textContent = correoConfirmado
@@ -77,7 +78,7 @@ formulario.addEventListener("submit", async (evento) => {
   }
 
   if (passwordNueva.length < 8) {
-    mostrarMensaje(mensajeError, "La nueva contraseña debe tener al menos 8 caracteres.");
+    mostrarMensaje(mensajeError, "La nueva contraseña necesita al menos 8 caracteres.");
     formulario.elements.password_nueva.focus();
     return;
   }
@@ -117,7 +118,8 @@ formulario.addEventListener("submit", async (evento) => {
     formulario.reset();
     mostrarMensaje(mensajeOk, "Tu contraseña se cambió correctamente.");
   } catch (error) {
-    mostrarMensaje(mensajeError, `No se pudo cambiar la contraseña. ${error.message}`);
+    console.error(error);
+    mostrarMensaje(mensajeError, "No se pudo cambiar la contraseña. Revisa tu conexión y vuelve a intentarlo; tu contraseña actual sigue vigente.");
   } finally {
     botonGuardar.disabled = false;
   }
@@ -126,14 +128,16 @@ formulario.addEventListener("submit", async (evento) => {
 document.getElementById("cerrar-sesion").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signOut();
   if (error) {
-    mostrarMensaje(mensajeError, `No se pudo cerrar sesión. ${error.message}`);
+    console.error(error);
+    mostrarMensaje(mensajeError, "No se pudo cerrar la sesión. Inténtalo de nuevo.");
     return;
   }
   window.location.replace("login.html");
 });
 
 cargarPerfil().catch((error) => {
-  mostrarMensaje(mensajePerfil, `No se pudo cargar tu perfil. ${error.message}`);
+  console.error(error);
+  mostrarMensaje(mensajePerfil, "No pudimos cargar tu perfil. Recarga la página; si sigue igual, cierra sesión y vuelve a entrar.");
   [elementoNombre, elementoCorreo, elementoPrograma, elementoEstado, elementoRol].forEach(
     (elemento) => {
       elemento.textContent = "No disponible";

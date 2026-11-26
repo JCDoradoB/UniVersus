@@ -7,9 +7,14 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
-        <p class="logo"><a href="index.html">UniVersus</a></p>
+        <p class="logo">
+          <a href="index.html">
+            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
         <nav id="nav-cuenta" class="nav-links" aria-label="Cuenta">
           <a href="login.html">Iniciar sesión</a>
           <a href="register.html">Registrarse</a>
@@ -17,15 +22,15 @@
       </div>
     </header>
 
-    <main>
+    <main id="contenido" tabindex="-1">
       <section class="hero">
         <h1>Torneos universitarios</h1>
-        <p>Consulta las competencias y el estado de sus inscripciones en tu comunidad.</p>
+        <p>Encuentra torneos de tu universidad, revisa si las inscripciones están abiertas e inscríbete.</p>
       </section>
 
       <section aria-labelledby="titulo-torneos">
-        <h2 id="titulo-torneos" class="visually-hidden" hidden>Lista de torneos</h2>
-        <p id="mensaje-vacio" class="mensaje" hidden>Cargando torneos...</p>
+        <h2 id="titulo-torneos" class="visually-hidden">Lista de torneos</h2>
+        <p id="mensaje-vacio" class="mensaje" role="status" hidden>Cargando torneos...</p>
         <p id="mensaje-inscripcion-ok" class="mensaje-ok" role="status" hidden></p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
@@ -48,7 +53,7 @@
           </div>
           <div class="form-grupo">
             <label for="nombre-capitan">Nombre completo del capitán</label>
-            <input id="nombre-capitan" name="nombre_capitan" type="text" maxlength="150" required />
+            <input id="nombre-capitan" name="nombre_capitan" type="text" maxlength="150" autocomplete="name" required />
           </div>
           <div class="form-grupo">
             <label for="codigo-estudiante">Número de estudiante (código universitario)</label>
@@ -69,7 +74,7 @@
             <button id="cancelar-inscripcion" class="btn btn-secundario" type="button">
               Cancelar
             </button>
-            <button id="enviar-inscripcion" class="btn" type="submit">Enviar inscripción</button>
+            <button id="enviar-inscripcion" class="btn" type="submit">Confirmar inscripción</button>
           </div>
         </form>
       </dialog>
