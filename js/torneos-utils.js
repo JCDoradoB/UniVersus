@@ -42,7 +42,7 @@ export const etiquetaEstadoInscripcion = (estado) => {
 
 export const etiquetaCuposDisponibles = (total, inscritos) => {
   if (total == null) return "Sin límite";
-  if (inscritos == null) return "—";
+  if (inscritos == null) return "No disponible";
   const disponibles = Math.max(0, Number(total) - inscritos);
   return disponibles === 0 ? "Sin cupos" : String(disponibles);
 };

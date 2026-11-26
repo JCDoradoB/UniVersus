@@ -7,18 +7,19 @@
     <link rel="stylesheet" href="css/styles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
         <p class="logo"><a href="index.html">UniVersus</a></p>
         <nav class="nav-links" aria-label="Cuenta">
-          <a href="eventos.html" aria-current="page">Crear evento</a>
+          <a href="eventos.html" aria-current="page">Gestionar eventos</a>
           <a href="perfil.html">Mi perfil</a>
           <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
         </nav>
       </div>
     </header>
 
-    <main>
+    <main id="contenido" tabindex="-1">
       <section class="hero">
         <h1>Gestión de eventos deportivos</h1>
         <p id="saludo">Verificando tu cuenta...</p>
@@ -85,7 +86,8 @@
                 </div>
                 <div class="form-grupo">
                   <label for="inscripciones_fin">Fin de inscripciones</label>
-                  <input id="inscripciones_fin" name="inscripciones_fin" type="date" required />
+                  <input id="inscripciones_fin" name="inscripciones_fin" type="date" aria-describedby="ayuda-fechas" required />
+                  <p id="ayuda-fechas" class="ayuda">Las inscripciones deben terminar antes de que empiece el evento.</p>
                 </div>
                 <div class="form-grupo">
                   <label for="fecha_inicio">Inicio del evento</label>
@@ -121,7 +123,7 @@
           </section>
         </div>
         <p id="mensaje-ok" class="mensaje-ok" role="status" hidden></p>
-        <p id="mensaje-eventos" class="mensaje" role="status">Cargando eventos...</p>
+        <p id="mensaje-eventos" class="mensaje" role="status">Cargando eventos…</p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
 
