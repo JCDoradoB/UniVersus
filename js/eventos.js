@@ -7,7 +7,6 @@ import {
 } from "./torneos-utils.js";
 
 const seccionCrear = document.getElementById("seccion-crear");
-const seccionSorteo = document.getElementById("seccion-sorteo");
 const formulario = document.getElementById("form-evento");
 const dialogoEvento = document.getElementById("dialogo-evento");
 const mensajeEventos = document.getElementById("mensaje-eventos");
@@ -269,6 +268,12 @@ const crearTarjeta = (torneo) => {
   if (puedeGestionarEventos) {
     const acciones = document.createElement("div");
     acciones.className = "acciones-torneo";
+    const accionesPrincipales = document.createElement("div");
+    accionesPrincipales.className = "acciones-torneo-principal";
+    const accionesSecundarias = document.createElement("div");
+    accionesSecundarias.className = "acciones-torneo-secundarias";
+    const grupoEdicion = document.createElement("div");
+    grupoEdicion.className = "acciones-torneo-edicion";
 
     const botonEditar = document.createElement("button");
     botonEditar.className = "btn btn-editar";
@@ -328,7 +333,19 @@ const crearTarjeta = (torneo) => {
       });
     });
 
-    acciones.append(botonVerInscritos, botonEditar, botonAplazar, botonCancelar);
+    const botonRealizarSorteo = document.createElement("a");
+    botonRealizarSorteo.className = "btn btn-realizar-sorteo";
+    botonRealizarSorteo.href = `sorteo.html?evento=${encodeURIComponent(torneo.id)}`;
+    botonRealizarSorteo.textContent = "Realizar Sorteo";
+    botonRealizarSorteo.setAttribute(
+      "aria-label",
+      `Realizar sorteo para ${torneo.nombre || "evento"}`
+    );
+
+    grupoEdicion.append(botonEditar, botonAplazar);
+    accionesPrincipales.append(botonVerInscritos, botonRealizarSorteo);
+    accionesSecundarias.append(grupoEdicion, botonCancelar);
+    acciones.append(accionesPrincipales, accionesSecundarias);
     articulo.append(acciones);
   }
 
@@ -457,7 +474,6 @@ const iniciar = async () => {
   }
 
   seccionCrear.hidden = false;
-  seccionSorteo.hidden = !puedeGestionarEventos;
 
   if (rol === "administrador") {
     contadorUsuarios.hidden = false;

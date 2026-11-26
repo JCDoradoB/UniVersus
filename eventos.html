@@ -131,53 +131,6 @@
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
 
-      <section
-        id="seccion-sorteo"
-        class="seccion-sorteo"
-        aria-labelledby="titulo-sorteo"
-        hidden
-      >
-        <div class="eventos-encabezado">
-          <div>
-            <h2 id="titulo-sorteo">Sorteo de enfrentamientos</h2>
-            <p class="sorteo-descripcion">
-              Disponible para administradores y organizadores. Prueba el sorteo con participantes de demostración.
-            </p>
-          </div>
-        </div>
-
-        <div class="sorteo-panel">
-          <div class="sorteo-controles">
-            <button id="iniciar-sorteo" class="btn btn-sorteo" type="button" aria-label="Iniciar sorteo aleatorio de participantes de demostración">
-              Iniciar sorteo
-            </button>
-            <div class="sorteo-ruleta" aria-label="Participantes sorteados">
-              <span id="sorteo-nombre-a" class="sorteo-nombre" aria-hidden="true">—</span>
-              <span class="sorteo-vs" aria-hidden="true">VS</span>
-              <span id="sorteo-nombre-b" class="sorteo-nombre" aria-hidden="true">—</span>
-            </div>
-            <p id="estado-sorteo" class="sorteo-estado" role="status" aria-live="polite">
-              7 participantes de demostración listos.
-            </p>
-          </div>
-
-          <div class="sorteo-resultados">
-            <h3>Resultados</h3>
-            <p id="mensaje-sorteo-vacio" class="sorteo-vacio">
-              Los enfrentamientos aparecerán aquí.
-            </p>
-            <ol id="lista-resultados-sorteo" class="sorteo-lista" aria-live="polite"></ol>
-          </div>
-        </div>
-
-        <p class="sorteo-transparencia">
-          Sorteo generado al azar por el sistema. No se permiten cambios manuales.
-        </p>
-        <p class="sorteo-demostracion">
-          Modo demostración: estos nombres no corresponden a inscripciones reales.
-        </p>
-      </section>
-
       <dialog id="dialogo-usuarios" class="modal-evento" aria-labelledby="titulo-usuarios">
         <div class="modal-encabezado">
           <div>
@@ -245,6 +198,5 @@
 
     <script type="module" src="js/a11y.js"></script>
     <script type="module" src="js/eventos.js"></script>
-    <script type="module" src="js/sorteo.js"></script>
   </body>
 </html>

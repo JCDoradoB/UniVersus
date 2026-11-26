@@ -29,6 +29,8 @@
         <p>Consulta tus datos y administra la seguridad de tu cuenta.</p>
       </section>
 
+      <p id="mensaje-perfil" class="mensaje" role="status" hidden></p>
+
       <section class="perfil-grid" aria-label="Información de la cuenta">
         <article class="perfil-card">
           <h2>Datos personales</h2>
@@ -59,44 +61,92 @@
         <article class="perfil-card">
           <h2>Seguridad</h2>
           <p class="subtitulo">Cambia tu contraseña para mantener segura tu cuenta.</p>
-          <p id="mensaje-perfil" class="mensaje" role="status" hidden></p>
-          <p id="mensaje-error-password" class="mensaje-error" role="alert" hidden></p>
           <p id="mensaje-ok-password" class="mensaje-ok" role="status" hidden></p>
-          <form id="form-cambiar-password" novalidate>
-            <div class="form-grupo">
-              <label for="password-actual">Contraseña actual</label>
-              <input
-                id="password-actual"
-                name="password_actual"
-                type="password"
-                autocomplete="current-password"
-                required
-              />
+          <button
+            id="abrir-modal-password"
+            class="btn"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="modal-password"
+          >
+            Cambiar mi contraseña
+          </button>
+
+          <dialog
+            id="modal-password"
+            class="modal-evento modal-password"
+            aria-labelledby="titulo-modal-password"
+            aria-describedby="ayuda-modal-password"
+          >
+            <div class="modal-encabezado">
+              <div>
+                <h2 id="titulo-modal-password">Cambiar contraseña</h2>
+                <p id="ayuda-modal-password" class="subtitulo">
+                  Ingresa tu contraseña actual y elige una nueva.
+                </p>
+              </div>
             </div>
-            <div class="form-grupo">
-              <label for="password-nueva">Nueva contraseña</label>
-              <input
-                id="password-nueva"
-                name="password_nueva"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                required
-              />
-            </div>
-            <div class="form-grupo">
-              <label for="password-confirmar">Confirmar nueva contraseña</label>
-              <input
-                id="password-confirmar"
-                name="password_confirmar"
-                type="password"
-                autocomplete="new-password"
-                minlength="8"
-                required
-              />
-            </div>
-            <button id="guardar-password" class="btn" type="submit">Cambiar contraseña</button>
-          </form>
+            <p id="mensaje-error-password" class="mensaje-error" role="alert" hidden></p>
+
+            <form id="form-cambiar-password" novalidate>
+              <div class="form-grupo">
+                <label for="password-actual">Contraseña actual</label>
+                <input
+                  id="password-actual"
+                  name="password_actual"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <div class="form-grupo">
+                <label for="password-nueva">Nueva contraseña</label>
+                <input
+                  id="password-nueva"
+                  name="password_nueva"
+                  type="password"
+                  autocomplete="new-password"
+                  aria-describedby="nivel-password-texto"
+                  minlength="8"
+                  required
+                />
+                <div class="medidor-password">
+                  <div
+                    id="nivel-password"
+                    class="medidor-password-barra"
+                    role="meter"
+                    aria-label="Seguridad de la contraseña"
+                    aria-valuemin="0"
+                    aria-valuemax="3"
+                    aria-valuenow="0"
+                    aria-valuetext="Sin contraseña"
+                  >
+                    <span id="nivel-password-progreso"></span>
+                  </div>
+                  <p id="nivel-password-texto" class="medidor-password-texto" aria-live="polite">
+                    Usa 8 o más caracteres, con mayúsculas, minúsculas, números y un símbolo.
+                  </p>
+                </div>
+              </div>
+              <div class="form-grupo">
+                <label for="password-confirmar">Confirmar nueva contraseña</label>
+                <input
+                  id="password-confirmar"
+                  name="password_confirmar"
+                  type="password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+              </div>
+              <div class="modal-acciones">
+                <button id="cancelar-password" class="btn btn-secundario" type="button">
+                  Cancelar
+                </button>
+                <button id="guardar-password" class="btn" type="submit">Guardar cambios</button>
+              </div>
+            </form>
+          </dialog>
         </article>
       </section>
     </main>

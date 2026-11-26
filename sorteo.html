@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Realizar sorteo | UniVersus</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="logo">
+          <a href="index.html">
+            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
+        <nav class="nav-links" aria-label="Cuenta">
+          <a href="eventos.html">Gestionar eventos</a>
+          <a href="perfil.html">Mi perfil</a>
+          <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <section class="hero">
+        <h1>Realizar sorteo</h1>
+        <p>Prepara el sorteo para el evento seleccionado.</p>
+      </section>
+
+      <section class="perfil-card" aria-labelledby="titulo-evento-sorteo">
+        <h2 id="titulo-evento-sorteo">Evento seleccionado</h2>
+        <p id="mensaje-sorteo-evento" class="mensaje" role="status" aria-live="polite">
+          Cargando evento...
+        </p>
+        <div id="detalle-sorteo-evento" hidden>
+          <dl class="perfil-datos">
+            <div>
+              <dt>Nombre</dt>
+              <dd id="sorteo-evento-nombre"></dd>
+            </div>
+            <div>
+              <dt>Deporte</dt>
+              <dd id="sorteo-evento-deporte"></dd>
+            </div>
+            <div>
+              <dt>Modalidad</dt>
+              <dd id="sorteo-evento-modalidad"></dd>
+            </div>
+          </dl>
+
+          <section class="seccion-sorteo" aria-labelledby="titulo-sorteo">
+            <div class="eventos-encabezado">
+              <div>
+                <h2 id="titulo-sorteo">Sorteo de enfrentamientos</h2>
+                <p id="sorteo-descripcion" class="sorteo-descripcion">
+                  Cargando participantes inscritos...
+                </p>
+              </div>
+            </div>
+
+            <div class="sorteo-panel">
+              <div class="sorteo-controles">
+                <button
+                  id="iniciar-sorteo"
+                  class="btn btn-sorteo"
+                  type="button"
+                  disabled
+                >
+                  Iniciar sorteo
+                </button>
+                <div class="sorteo-ruleta" aria-label="Participantes sorteados">
+                  <span id="sorteo-nombre-a" class="sorteo-nombre" aria-hidden="true">—</span>
+                  <span class="sorteo-vs" aria-hidden="true">VS</span>
+                  <span id="sorteo-nombre-b" class="sorteo-nombre" aria-hidden="true">—</span>
+                </div>
+                <p id="estado-sorteo" class="sorteo-estado" role="status" aria-live="polite">
+                  Cargando participantes inscritos...
+                </p>
+              </div>
+
+              <div class="sorteo-resultados">
+                <h3>Resultados</h3>
+                <p id="mensaje-sorteo-vacio" class="sorteo-vacio">
+                  Los enfrentamientos aparecerán aquí.
+                </p>
+                <ol id="lista-resultados-sorteo" class="sorteo-lista" aria-live="polite"></ol>
+              </div>
+            </div>
+            <p class="sorteo-transparencia">
+              Los emparejamientos se generan al azar con las inscripciones de este evento.
+            </p>
+          </section>
+        </div>
+        <a class="btn btn-secundario" href="eventos.html">Volver a gestión de eventos</a>
+      </section>
+    </main>
+
+    <script type="module" src="js/a11y.js"></script>
+    <script type="module" src="js/sorteo-pagina.js"></script>
+  </body>
+</html>

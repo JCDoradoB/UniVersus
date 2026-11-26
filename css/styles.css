@@ -649,15 +649,9 @@ select[aria-invalid="true"] {
   background: var(--color-tarjeta);
 }
 
-.sorteo-transparencia,
-.sorteo-demostracion {
+.sorteo-transparencia {
   margin: 0.9rem 0 0;
   text-align: center;
-}
-
-.sorteo-demostracion {
-  color: var(--color-texto-secundario);
-  font-size: 0.9rem;
 }
 
 @media (max-width: 640px) {
@@ -772,6 +766,10 @@ select[aria-invalid="true"] {
   background: rgba(0, 0, 0, 0.55);
 }
 
+.modal-password {
+  width: min(440px, calc(100vw - 2rem));
+}
+
 .modal-encabezado {
   display: flex;
   justify-content: space-between;
@@ -840,37 +838,118 @@ select[aria-invalid="true"] {
 }
 
 .acciones-torneo {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+}
+
+.acciones-torneo-secundarias {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
+  align-items: center;
   gap: 0.5rem;
-  margin-top: 0.75rem;
+}
+
+.acciones-torneo-edicion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.acciones-torneo-principal {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .acciones-torneo .btn {
   width: auto;
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.88rem;
+}
+
+.acciones-torneo-principal .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 2.8rem;
+  font-size: 0.98rem;
+}
+
+.btn-editar,
+.btn-aplazar {
+  border: 1px solid #59616b;
+  background: #ffffff;
+  color: #343a40;
+}
+
+.btn-editar:hover,
+.btn-editar:focus-visible,
+.btn-aplazar:hover,
+.btn-aplazar:focus-visible {
+  background: #f0f2f4;
 }
 
 .btn-aplazar {
-  background: #b45309;
+  border-color: #8a5a00;
+  color: #704900;
 }
 
-.btn-cancelar-evento {
-  background: #4b5563;
+.acciones-torneo-secundarias .btn-cancelar-evento {
+  margin-left: auto;
+  border: 1px solid #c44553;
+  background: #fff5f5;
+  color: #9f1d2d;
+}
+
+.btn-cancelar-evento:hover,
+.btn-cancelar-evento:focus-visible {
+  background: #fde8ea;
+}
+
+.btn-realizar-sorteo {
+  border: 1px solid #1f5a8a;
+  background: #f1f7fc;
+  color: #17466d;
+  text-decoration: none;
+}
+
+.btn-realizar-sorteo:hover,
+.btn-realizar-sorteo:focus-visible {
+  background: #e2effa;
+  text-decoration: none;
 }
 
 .btn-ver-inscritos {
-  border: 1px solid var(--color-principal);
-  background: transparent;
-  color: var(--color-principal);
+  border: 1px solid #c8102e;
+  background: #c8102e;
+  color: #ffffff;
 }
 
 .btn-ver-inscritos:hover,
 .btn-ver-inscritos:focus-visible {
-  background: #fdecee;
+  background: #a50d25;
+}
+
+@media (max-width: 480px) {
+  .acciones-torneo-principal {
+    flex-direction: column;
+  }
+
+  .acciones-torneo-edicion {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .acciones-torneo-edicion .btn {
+    width: 100%;
+  }
+
+  .acciones-torneo-secundarias .btn-cancelar-evento {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 .modal-acciones-inscritos {
@@ -1087,6 +1166,11 @@ label {
   content: " (obligatorio)";
   font-weight: 400;
   color: var(--color-texto-secundario);
+}
+
+#form-login .form-grupo > label::after,
+#form-cambiar-password .form-grupo > label::after {
+  content: none;
 }
 
 .ayuda {

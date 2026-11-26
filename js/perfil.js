@@ -1,5 +1,6 @@
 import { supabaseClient } from "./supabase.js";
 import { puedeGestionarEventos } from "./roles.js";
+import { conectarMedidorPassword } from "./password-meter.js";
 
 const elementoNombre = document.getElementById("perfil-nombre");
 const elementoCorreo = document.getElementById("perfil-correo");
@@ -11,7 +12,13 @@ const mensajeError = document.getElementById("mensaje-error-password");
 const mensajeOk = document.getElementById("mensaje-ok-password");
 const formulario = document.getElementById("form-cambiar-password");
 const botonGuardar = document.getElementById("guardar-password");
+const modalPassword = document.getElementById("modal-password");
 const enlaceCrearEvento = document.getElementById("crear-evento-nav");
+const actualizarMedidorPassword = conectarMedidorPassword(
+  formulario.elements.password_nueva,
+  document.getElementById("nivel-password"),
+  document.getElementById("nivel-password-texto")
+);
 
 const mostrarMensaje = (elemento, texto) => {
   elemento.textContent = texto;
@@ -19,13 +26,38 @@ const mostrarMensaje = (elemento, texto) => {
   elemento.classList.add("visible");
 };
 
-const limpiarMensajes = () => {
-  [mensajePerfil, mensajeError, mensajeOk].forEach((elemento) => {
-    elemento.textContent = "";
-    elemento.hidden = true;
-    elemento.classList.remove("visible");
-  });
+const limpiarMensaje = (elemento) => {
+  elemento.textContent = "";
+  elemento.hidden = true;
+  elemento.classList.remove("visible");
 };
+
+const limpiarMensajes = () => {
+  [mensajePerfil, mensajeError, mensajeOk].forEach(limpiarMensaje);
+};
+
+document.getElementById("abrir-modal-password").addEventListener("click", () => {
+  formulario.reset();
+  actualizarMedidorPassword();
+  limpiarMensaje(mensajeError);
+  limpiarMensaje(mensajeOk);
+  modalPassword.showModal();
+  formulario.elements.password_actual.focus();
+});
+
+document.getElementById("cancelar-password").addEventListener("click", () => {
+  modalPassword.close();
+});
+
+modalPassword.addEventListener("click", (evento) => {
+  if (evento.target === modalPassword) modalPassword.close();
+});
+
+modalPassword.addEventListener("close", () => {
+  formulario.reset();
+  actualizarMedidorPassword();
+  limpiarMensaje(mensajeError);
+});
 
 const cargarPerfil = async () => {
   const { data: sesionData, error: errorSesion } = await supabaseClient.auth.getSession();
@@ -117,6 +149,7 @@ formulario.addEventListener("submit", async (evento) => {
 
     formulario.reset();
     mostrarMensaje(mensajeOk, "Tu contraseña se cambió correctamente.");
+    modalPassword.close();
   } catch (error) {
     console.error(error);
     mostrarMensaje(mensajeError, "No se pudo cambiar la contraseña. Revisa tu conexión y vuelve a intentarlo; tu contraseña actual sigue vigente.");
