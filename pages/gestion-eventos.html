@@ -4,21 +4,25 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Eventos deportivos | UniVersus</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="../css/styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
         <p class="logo">
-          <a href="index.html">
-            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          <a href="../index.html">
+            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
           </a>
         </p>
-        <nav class="nav-links" aria-label="Cuenta">
-          <a href="eventos.html" aria-current="page">Gestionar eventos</a>
-          <a href="perfil.html">Mi perfil</a>
-          <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+        <nav aria-label="Cuenta">
+          <div id="nav-cuenta" class="nav-links">
+            <a id="nav-gestionar-eventos" href="gestion-eventos.html" aria-current="page" hidden>
+              Gestionar eventos
+            </a>
+            <a href="perfil.html">Mi perfil</a>
+            <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+          </div>
         </nav>
       </div>
     </header>
@@ -54,6 +58,7 @@
           <h2 id="titulo-eventos">Eventos publicados</h2>
           <section id="seccion-crear" hidden>
             <button id="abrir-formulario" class="btn btn-publicar" type="button">
+              <span aria-hidden="true">+</span>
               Publicar evento
             </button>
             <dialog id="dialogo-evento" class="modal-evento" aria-labelledby="titulo-formulario">
@@ -83,6 +88,27 @@
                     <option value="individual">Individual</option>
                     <option value="equipos">Por equipos</option>
                   </select>
+                </div>
+                <div class="form-grupo">
+                  <label for="formato">Formato del torneo</label>
+                  <select
+                    id="formato"
+                    name="formato"
+                    aria-describedby="ayuda-formato"
+                    required
+                  >
+                    <option value="" selected disabled>Selecciona un formato</option>
+                    <option value="Llaves (Eliminación Directa)">
+                      Llaves (Eliminación Directa)
+                    </option>
+                    <option value="Fase de Grupos + Eliminación">
+                      Fase de Grupos + Eliminación
+                    </option>
+                  </select>
+                  <p id="ayuda-formato" class="ayuda">
+                    En Llaves, los participantes se eliminan al perder. En Fase de Grupos,
+                    compiten todos contra todos y los mejores avanzan a las llaves.
+                  </p>
                 </div>
                 <div class="form-grupo">
                   <label for="inscripciones_inicio">Inicio de inscripciones</label>
@@ -126,8 +152,29 @@
 
           </section>
         </div>
+        <form id="filtros-eventos" class="barra-filtros">
+          <div class="form-grupo">
+            <label class="visually-hidden" for="buscar-evento">Buscar evento por nombre</label>
+            <input
+              id="buscar-evento"
+              type="search"
+              placeholder="Buscar evento..."
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-grupo">
+            <label class="visually-hidden" for="filtro-deporte-evento">Filtrar por deporte</label>
+            <select id="filtro-deporte-evento">
+              <option value="">Todos los deportes</option>
+            </select>
+          </div>
+          <button class="btn btn-buscar-filtros" type="submit">Buscar</button>
+        </form>
         <p id="mensaje-ok" class="mensaje-ok" role="status" hidden></p>
         <p id="mensaje-eventos" class="mensaje" role="status">Cargando eventos...</p>
+        <p id="mensaje-sin-resultados-eventos" class="mensaje" role="status" hidden>
+          No hay eventos que coincidan con los filtros seleccionados.
+        </p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
 
@@ -196,7 +243,7 @@
       </dialog>
     </main>
 
-    <script type="module" src="js/a11y.js"></script>
-    <script type="module" src="js/eventos.js"></script>
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/eventos.js"></script>
   </body>
 </html>

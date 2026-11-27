@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS public.torneos (
   nombre text NOT NULL,
   deporte text NOT NULL,
   modalidad text NOT NULL DEFAULT 'individual',
+  formato text NOT NULL DEFAULT 'Llaves (Eliminación Directa)',
   inscripciones_inicio date,
   inscripciones_fin date,
   fecha_inicio date,
@@ -56,6 +57,49 @@ CREATE TABLE IF NOT EXISTS public.torneos (
     )
 );
 
+-- TABLA: partidos.
+-- Conserva los sorteos, marcadores validados y cruces de cada torneo.
+CREATE TABLE IF NOT EXISTS public.partidos (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    torneo_id uuid NOT NULL REFERENCES public.torneos(id) ON DELETE CASCADE,
+    fase text NOT NULL CHECK (fase IN ('grupos', 'eliminatoria', 'semifinal')),
+    grupo text NOT NULL DEFAULT '',
+    numero integer NOT NULL CHECK (numero > 0),
+    participante_a text NOT NULL,
+    participante_b text,
+    marcador_a integer,
+    marcador_b integer,
+    estado text NOT NULL DEFAULT 'programado'
+      CHECK (estado IN ('programado', 'validado', 'pase_directo')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT partidos_marcadores_check
+      CHECK (
+        (marcador_a IS NULL AND marcador_b IS NULL)
+        OR (
+          marcador_a IS NOT NULL
+          AND marcador_b IS NOT NULL
+          AND marcador_a >= 0
+          AND marcador_b >= 0
+        )
+      ),
+    CONSTRAINT partidos_resultado_validado_check
+      CHECK (
+        estado <> 'validado'
+        OR (marcador_a IS NOT NULL AND marcador_b IS NOT NULL)
+      ),
+    CONSTRAINT partidos_pase_directo_check
+      CHECK (
+        (participante_b IS NOT NULL AND estado <> 'pase_directo')
+        OR (
+          participante_b IS NULL
+          AND fase = 'eliminatoria'
+          AND estado = 'pase_directo'
+        )
+      ),
+    CONSTRAINT partidos_numero_unico
+      UNIQUE (torneo_id, fase, grupo, numero)
+);
+
 -- TABLA: inscripciones.
 -- Almacena la inscripción de un usuario a un torneo y sus datos de contacto.
 -- La clave única evita que una misma cuenta se inscriba dos veces al mismo torneo.
@@ -71,10 +115,22 @@ CREATE TABLE IF NOT EXISTS public.inscripciones (
   CONSTRAINT inscripciones_un_usuario_por_torneo UNIQUE (torneo_id, usuario_id)
 );
 
+-- TABLA: notificaciones.
+-- Almacena avisos privados para cada cuenta inscrita en un torneo.
+CREATE TABLE IF NOT EXISTS public.notificaciones (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  usuario_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  evento_id uuid NOT NULL REFERENCES public.torneos(id) ON DELETE CASCADE,
+  mensaje text NOT NULL CHECK (length(btrim(mensaje)) > 0),
+  leida boolean NOT NULL DEFAULT false,
+  fecha_creacion timestamptz NOT NULL DEFAULT now()
+);
+
 -- COMPLEMENTO COMPATIBLE: añade columnas de torneos que pudieran faltar.
 -- En instalaciones nuevas estas columnas ya fueron declaradas en CREATE TABLE.
 ALTER TABLE public.torneos
   ADD COLUMN IF NOT EXISTS modalidad text NOT NULL DEFAULT 'individual',
+  ADD COLUMN IF NOT EXISTS formato text NOT NULL DEFAULT 'Llaves (Eliminación Directa)',
   ADD COLUMN IF NOT EXISTS inscripciones_inicio date,
   ADD COLUMN IF NOT EXISTS inscripciones_fin date,
   ADD COLUMN IF NOT EXISTS fecha_fin date,
@@ -155,6 +211,11 @@ ALTER TABLE public.inscripciones
 -- ÍNDICE: acelera el listado de inscripciones por torneo y su orden cronológico.
 CREATE INDEX IF NOT EXISTS inscripciones_torneo_fecha_idx
   ON public.inscripciones (torneo_id, created_at DESC);
+
+-- ÍNDICE: acelera la carga de notificaciones no leídas de cada usuario.
+CREATE INDEX IF NOT EXISTS notificaciones_usuario_no_leidas_idx
+  ON public.notificaciones (usuario_id, fecha_creacion DESC)
+  WHERE leida = false;
 
 -- COMENTARIO: describe la tabla de perfiles en el catálogo de PostgreSQL.
 COMMENT ON TABLE public.perfiles IS

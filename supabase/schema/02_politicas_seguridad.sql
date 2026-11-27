@@ -40,10 +40,16 @@ GRANT INSERT, UPDATE ON public.torneos TO authenticated;
 GRANT SELECT ON public.inscripciones TO authenticated;
 REVOKE INSERT, UPDATE, DELETE ON public.inscripciones FROM anon, authenticated;
 
--- SEGURIDAD: activa RLS para perfiles, torneos e inscripciones.
+-- PERMISOS: las notificaciones son privadas y cada usuario solo puede marcarlas como leídas.
+REVOKE ALL ON public.notificaciones FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON public.notificaciones TO authenticated;
+GRANT UPDATE (leida) ON public.notificaciones TO authenticated;
+
+-- SEGURIDAD: activa RLS para perfiles, torneos, inscripciones y notificaciones.
 ALTER TABLE public.perfiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.torneos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.inscripciones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notificaciones ENABLE ROW LEVEL SECURITY;
 
 -- POLÍTICA: cada usuario autenticado puede leer únicamente su propio perfil.
 DROP POLICY IF EXISTS perfiles_ver_propio_perfil ON public.perfiles;
@@ -101,6 +107,39 @@ CREATE POLICY inscripciones_ver_propia
     usuario_id = (SELECT auth.uid())
     OR public.es_gestor_inscripciones()
   );
+
+-- POLÍTICA: cada cuenta solo puede consultar sus propias notificaciones.
+DROP POLICY IF EXISTS notificaciones_ver_propias ON public.notificaciones;
+CREATE POLICY notificaciones_ver_propias
+  ON public.notificaciones
+  FOR SELECT
+  TO authenticated
+  USING (usuario_id = (SELECT auth.uid()));
+
+-- POLÍTICA: solo gestores pueden notificar a cuentas inscritas en el torneo indicado.
+DROP POLICY IF EXISTS notificaciones_insertar_gestor_inscritos ON public.notificaciones;
+CREATE POLICY notificaciones_insertar_gestor_inscritos
+  ON public.notificaciones
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    public.es_gestor_inscripciones()
+    AND EXISTS (
+      SELECT 1
+      FROM public.inscripciones AS inscripcion
+      WHERE inscripcion.torneo_id = notificaciones.evento_id
+        AND inscripcion.usuario_id = notificaciones.usuario_id
+    )
+  );
+
+-- POLÍTICA: una cuenta solo puede marcar como leídas sus propias notificaciones pendientes.
+DROP POLICY IF EXISTS notificaciones_marcar_propias_leidas ON public.notificaciones;
+CREATE POLICY notificaciones_marcar_propias_leidas
+  ON public.notificaciones
+  FOR UPDATE
+  TO authenticated
+  USING (usuario_id = (SELECT auth.uid()) AND leida = false)
+  WITH CHECK (usuario_id = (SELECT auth.uid()) AND leida = true);
 
 -- PERMISOS: solo cuentas autenticadas pueden invocar la comprobación de rol.
 REVOKE ALL ON FUNCTION public.es_gestor_inscripciones() FROM PUBLIC, anon;

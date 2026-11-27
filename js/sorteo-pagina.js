@@ -1,5 +1,7 @@
 import { supabaseClient } from "./supabase.js";
 import { puedeGestionarEventos } from "./roles.js";
+import { agregarPanelNotificaciones } from "./notificaciones.js";
+import { calcularPosiciones } from "./torneos-utils.js";
 
 const mensajeEvento = document.getElementById("mensaje-sorteo-evento");
 const detalleEvento = document.getElementById("detalle-sorteo-evento");
@@ -10,13 +12,41 @@ const nombreB = document.getElementById("sorteo-nombre-b");
 const estadoSorteo = document.getElementById("estado-sorteo");
 const mensajeVacio = document.getElementById("mensaje-sorteo-vacio");
 const listaResultados = document.getElementById("lista-resultados-sorteo");
+const seccionPartidos = document.getElementById("seccion-partidos");
+const estadoPartidos = document.getElementById("estado-partidos");
+const listaPartidos = document.getElementById("lista-partidos");
+const seccionPosiciones = document.getElementById("seccion-posiciones");
+const filasPosiciones = document.getElementById("filas-posiciones");
+const controlesFaseFinal = document.getElementById("controles-fase-final");
+const botonFaseFinal = document.getElementById("generar-fase-final");
+const estadoFaseFinal = document.getElementById("estado-fase-final");
+const listaFaseFinal = document.getElementById("lista-fase-final");
 const idEvento = new URLSearchParams(window.location.search).get("evento");
+const columnasPartido =
+  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, estado";
+const formatoGrupos = "Fase de Grupos + Eliminación";
+let torneoActual = null;
 let participantes = [];
+let partidosGrupos = [];
+let partidosEliminatoria = [];
+let partidosSemifinales = [];
 
 const mostrarMensaje = (texto) => {
   mensajeEvento.textContent = texto;
   mensajeEvento.hidden = false;
 };
+
+const mostrarEstadoPartidos = (texto, esError = false) => {
+  estadoPartidos.textContent = texto;
+  estadoPartidos.className = esError ? "mensaje-error visible" : "sorteo-estado";
+  estadoPartidos.hidden = !texto;
+};
+
+const esFormatoDeGrupos = () =>
+  String(torneoActual?.formato || "")
+    .trim()
+    .toLocaleLowerCase("es")
+    .includes("fase de grupos");
 
 const obtenerParticipantes = (inscripciones, modalidad) => {
   if (modalidad !== "equipos") {
@@ -101,6 +131,389 @@ const agregarResultado = (texto) => {
   listaResultados.append(resultado);
 };
 
+const cargarPartidosDeFase = async (torneoId, fase) => {
+  const { data, error } = await supabaseClient
+    .from("partidos")
+    .select(columnasPartido)
+    .eq("torneo_id", torneoId)
+    .eq("fase", fase)
+    .order("grupo", { ascending: true })
+    .order("numero", { ascending: true });
+
+  if (error) throw error;
+  return data || [];
+};
+
+const insertarPartidos = async (partidos) => {
+  if (!partidos.length) throw new Error("No hay enfrentamientos para guardar.");
+
+  const { data, error } = await supabaseClient
+    .from("partidos")
+    .insert(partidos)
+    .select(columnasPartido);
+
+  if (error) throw error;
+  return data || [];
+};
+
+export const generarSorteoPorGrupos = async (torneoId, competidores) => {
+  if (!Array.isArray(competidores) || competidores.length < 4) {
+    throw new Error("Se necesitan al menos 4 equipos o participantes para formar dos grupos.");
+  }
+
+  const mezclados = mezclarFisherYates([...competidores]);
+  const limiteGrupoA = Math.ceil(mezclados.length / 2);
+  const grupos = [
+    { nombre: "A", integrantes: mezclados.slice(0, limiteGrupoA) },
+    { nombre: "B", integrantes: mezclados.slice(limiteGrupoA) },
+  ];
+  const partidos = grupos.flatMap(({ nombre, integrantes }) => {
+    const encuentros = [];
+    for (let indiceA = 0; indiceA < integrantes.length; indiceA++) {
+      for (let indiceB = indiceA + 1; indiceB < integrantes.length; indiceB++) {
+        encuentros.push({
+          torneo_id: torneoId,
+          fase: "grupos",
+          grupo: nombre,
+          numero: encuentros.length + 1,
+          participante_a: integrantes[indiceA],
+          participante_b: integrantes[indiceB],
+          estado: "programado",
+        });
+      }
+    }
+    return encuentros;
+  });
+
+  return insertarPartidos(partidos);
+};
+
+export const generarCrucesFaseFinal = async (torneoId) => {
+  const partidos = await cargarPartidosDeFase(torneoId, "grupos");
+  if (!partidos.length) {
+    throw new Error("Primero debes generar la fase de grupos.");
+  }
+
+  const posiciones = calcularPosiciones(partidos);
+  const grupoA = posiciones.filter((equipo) => equipo.grupo === "A");
+  const grupoB = posiciones.filter((equipo) => equipo.grupo === "B");
+  if (grupoA.length < 2 || grupoB.length < 2) {
+    throw new Error("Cada grupo necesita al menos dos equipos para crear las semifinales.");
+  }
+
+  const semifinalesExistentes = await cargarPartidosDeFase(torneoId, "semifinal");
+  if (semifinalesExistentes.length) {
+    throw new Error("La fase final ya fue generada para este torneo.");
+  }
+
+  const cruces = [
+    [grupoA[0].equipo, grupoB[1].equipo],
+    [grupoB[0].equipo, grupoA[1].equipo],
+  ];
+  const filas = cruces.map(([participanteA, participanteB], indice) => ({
+    torneo_id: torneoId,
+    fase: "semifinal",
+    grupo: "",
+    numero: indice + 1,
+    participante_a: participanteA,
+    participante_b: participanteB,
+    estado: "programado",
+  }));
+  const partidosGenerados = await insertarPartidos(filas);
+
+  return { partidos: partidosGenerados, posiciones };
+};
+
+const crearCeldaPosicion = (fila, valor) => {
+  const celda = document.createElement("td");
+  celda.textContent = String(valor);
+  fila.append(celda);
+};
+
+const renderizarPosiciones = (posiciones) => {
+  filasPosiciones.replaceChildren();
+  posiciones.forEach((equipo) => {
+    const fila = document.createElement("tr");
+    [
+      equipo.grupo,
+      equipo.posicion,
+      equipo.equipo,
+      equipo.pj,
+      equipo.pg,
+      equipo.pe,
+      equipo.pp,
+      equipo.dg,
+      equipo.puntos,
+    ].forEach((valor) => crearCeldaPosicion(fila, valor));
+    filasPosiciones.append(fila);
+  });
+  seccionPosiciones.hidden = posiciones.length === 0;
+};
+
+const crearPartidoCard = (partido, permiteResultado) => {
+  const tarjeta = document.createElement("article");
+  tarjeta.className = "partido-card";
+
+  const titulo = document.createElement("h5");
+  titulo.textContent = `Partido ${partido.numero}`;
+  tarjeta.append(titulo);
+
+  const enfrentamiento = document.createElement("p");
+  enfrentamiento.className = "partido-enfrentamiento";
+  enfrentamiento.textContent = `${partido.participante_a} vs ${
+    partido.participante_b || "Pase directo"
+  }`;
+  tarjeta.append(enfrentamiento);
+
+  if (!permiteResultado || !partido.participante_b) {
+    const estado = document.createElement("p");
+    estado.className = "partido-estado";
+    estado.textContent =
+      partido.estado === "pase_directo"
+        ? "Pase directo"
+        : partido.estado === "validado"
+          ? `Resultado validado: ${partido.marcador_a}–${partido.marcador_b}`
+          : "Pendiente";
+    tarjeta.append(estado);
+    return tarjeta;
+  }
+
+  const formularioMarcador = document.createElement("form");
+  formularioMarcador.className = "marcador-partido";
+  const identificador = String(partido.id).replace(/[^a-zA-Z0-9_-]/g, "");
+  const entradaA = document.createElement("input");
+  entradaA.id = `marcador-${identificador}-a`;
+  entradaA.name = "marcador_a";
+  entradaA.type = "number";
+  entradaA.min = "0";
+  entradaA.step = "1";
+  entradaA.required = true;
+  entradaA.value = partido.marcador_a ?? "";
+  entradaA.disabled = partidosSemifinales.length > 0;
+
+  const etiquetaA = document.createElement("label");
+  etiquetaA.htmlFor = entradaA.id;
+  etiquetaA.textContent = partido.participante_a;
+
+  const entradaB = document.createElement("input");
+  entradaB.id = `marcador-${identificador}-b`;
+  entradaB.name = "marcador_b";
+  entradaB.type = "number";
+  entradaB.min = "0";
+  entradaB.step = "1";
+  entradaB.required = true;
+  entradaB.value = partido.marcador_b ?? "";
+  entradaB.disabled = partidosSemifinales.length > 0;
+
+  const etiquetaB = document.createElement("label");
+  etiquetaB.htmlFor = entradaB.id;
+  etiquetaB.textContent = partido.participante_b;
+
+  const bloqueA = document.createElement("div");
+  bloqueA.className = "marcador-campo";
+  bloqueA.append(etiquetaA, entradaA);
+  const separador = document.createElement("span");
+  separador.className = "marcador-separador";
+  separador.setAttribute("aria-hidden", "true");
+  separador.textContent = "–";
+  const bloqueB = document.createElement("div");
+  bloqueB.className = "marcador-campo";
+  bloqueB.append(etiquetaB, entradaB);
+
+  const botonGuardar = document.createElement("button");
+  botonGuardar.className = "btn btn-validar-partido";
+  botonGuardar.type = "submit";
+  botonGuardar.textContent =
+    partido.estado === "validado" ? "Actualizar resultado" : "Validar resultado";
+  botonGuardar.disabled = partidosSemifinales.length > 0;
+
+  formularioMarcador.append(bloqueA, separador, bloqueB, botonGuardar);
+  formularioMarcador.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (!formularioMarcador.reportValidity()) return;
+
+    const marcadorA = Number(entradaA.value);
+    const marcadorB = Number(entradaB.value);
+    botonGuardar.disabled = true;
+    mostrarEstadoPartidos("Guardando y validando el resultado...");
+
+    try {
+      const { data, error } = await supabaseClient
+        .from("partidos")
+        .update({
+          marcador_a: marcadorA,
+          marcador_b: marcadorB,
+          estado: "validado",
+        })
+        .eq("id", partido.id)
+        .select(columnasPartido)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) throw new Error("No se pudo confirmar el partido actualizado.");
+
+      partidosGrupos = partidosGrupos.map((actual) =>
+        actual.id === data.id ? data : actual
+      );
+      renderizarPartidos();
+      mostrarEstadoPartidos(
+        `Resultado validado: ${data.participante_a} ${marcadorA}–${marcadorB} ${data.participante_b}.`
+      );
+    } catch (error) {
+      console.error(error);
+      mostrarEstadoPartidos(`No se pudo guardar el resultado: ${error.message}`, true);
+      botonGuardar.disabled = false;
+    }
+  });
+
+  tarjeta.append(formularioMarcador);
+  if (partido.estado === "validado") {
+    const estado = document.createElement("p");
+    estado.className = "partido-estado";
+    estado.textContent = "Resultado validado";
+    tarjeta.append(estado);
+  }
+  return tarjeta;
+};
+
+const renderizarPartidos = () => {
+  listaPartidos.replaceChildren();
+  seccionPartidos.hidden = false;
+
+  if (esFormatoDeGrupos()) {
+    const grupos = [...new Set(partidosGrupos.map((partido) => partido.grupo))].sort();
+    grupos.forEach((grupo) => {
+      const seccionGrupo = document.createElement("section");
+      seccionGrupo.className = "grupo-partidos";
+      const titulo = document.createElement("h4");
+      titulo.textContent = `Grupo ${grupo}`;
+      const equipos = new Set();
+      const partidosGrupo = partidosGrupos.filter((partido) => partido.grupo === grupo);
+      partidosGrupo.forEach((partido) => {
+        equipos.add(partido.participante_a);
+        equipos.add(partido.participante_b);
+      });
+      const integrantes = document.createElement("p");
+      integrantes.className = "grupo-integrantes";
+      integrantes.textContent = `Participantes: ${[...equipos].join(", ")}`;
+      const lista = document.createElement("div");
+      lista.className = "partidos-lista";
+      partidosGrupo.forEach((partido) => lista.append(crearPartidoCard(partido, true)));
+      seccionGrupo.append(titulo, integrantes, lista);
+      listaPartidos.append(seccionGrupo);
+    });
+
+    if (partidosSemifinales.length) {
+      const seccionFinal = document.createElement("section");
+      seccionFinal.className = "grupo-partidos";
+      const titulo = document.createElement("h4");
+      titulo.textContent = "Semifinales";
+      const lista = document.createElement("div");
+      lista.className = "partidos-lista";
+      partidosSemifinales.forEach((partido) => lista.append(crearPartidoCard(partido, false)));
+      seccionFinal.append(titulo, lista);
+      listaPartidos.append(seccionFinal);
+    }
+    actualizarEstadoFaseFinal();
+    return;
+  }
+
+  const lista = document.createElement("div");
+  lista.className = "partidos-lista";
+  partidosEliminatoria.forEach((partido) =>
+    lista.append(crearPartidoCard(partido, false))
+  );
+  listaPartidos.append(lista);
+};
+
+const actualizarEstadoFaseFinal = () => {
+  controlesFaseFinal.hidden = false;
+  if (partidosSemifinales.length) {
+    botonFaseFinal.disabled = true;
+    botonFaseFinal.textContent = "Fase final generada";
+    listaFaseFinal.replaceChildren();
+    partidosSemifinales.forEach((partido) => {
+      const elemento = document.createElement("li");
+      elemento.textContent = `${partido.participante_a} vs ${partido.participante_b}`;
+      listaFaseFinal.append(elemento);
+    });
+    listaFaseFinal.hidden = false;
+  } else {
+    listaFaseFinal.replaceChildren();
+    listaFaseFinal.hidden = true;
+    botonFaseFinal.textContent = "Generar Fase Final";
+    const todosValidados =
+      partidosGrupos.length > 0 &&
+      partidosGrupos.every(
+        (partido) =>
+          partido.estado === "validado" &&
+          partido.marcador_a !== null &&
+          partido.marcador_a !== undefined &&
+          partido.marcador_b !== null &&
+          partido.marcador_b !== undefined &&
+          Number.isInteger(Number(partido.marcador_a)) &&
+          Number.isInteger(Number(partido.marcador_b))
+      );
+    botonFaseFinal.disabled = !todosValidados;
+    if (todosValidados) {
+      renderizarPosiciones(calcularPosiciones(partidosGrupos));
+      estadoFaseFinal.textContent =
+        "Todos los resultados están validados. Puedes generar los cruces de semifinal.";
+    } else {
+      seccionPosiciones.hidden = true;
+      filasPosiciones.replaceChildren();
+      const pendientes = partidosGrupos.filter((partido) => partido.estado !== "validado").length;
+      estadoFaseFinal.textContent = `Valida los ${pendientes} partidos pendientes para calcular las posiciones.`;
+    }
+  }
+};
+
+const presentarResultadosSorteo = async (partidos, fase) => {
+  listaResultados.replaceChildren();
+  mensajeVacio.hidden = partidos.length > 0;
+
+  if (fase === "grupos") {
+    const grupos = ["A", "B"];
+    grupos.forEach((grupo) => {
+      const integrantes = new Set();
+      const partidosGrupo = partidos.filter((partido) => partido.grupo === grupo);
+      partidosGrupo.forEach((partido) => {
+        integrantes.add(partido.participante_a);
+        integrantes.add(partido.participante_b);
+      });
+      agregarResultado(
+        `Grupo ${grupo}: ${[...integrantes].join(", ")} (${partidosGrupo.length} enfrentamientos)`
+      );
+    });
+
+    const primerPartido = partidos[0];
+    if (primerPartido) {
+      await Promise.all([
+        animarNombre(nombreA, primerPartido.participante_a, 0),
+        animarNombre(nombreB, primerPartido.participante_b, 1),
+      ]);
+    }
+    return;
+  }
+
+  for (let indice = 0; indice < partidos.length; indice++) {
+    const partido = partidos[indice];
+    if (partido.participante_b) {
+      await Promise.all([
+        animarNombre(nombreA, partido.participante_a, indice * 2),
+        animarNombre(nombreB, partido.participante_b, indice * 2 + 1),
+      ]);
+      agregarResultado(
+        `Enfrentamiento ${partido.numero}: ${partido.participante_a} vs ${partido.participante_b}`
+      );
+    } else {
+      nombreA.textContent = partido.participante_a;
+      nombreB.textContent = "Pase directo";
+      agregarResultado(`Pase directo para ${partido.participante_a}`);
+    }
+  }
+};
+
 const cargarEvento = async () => {
   const { data: sesionData, error: errorSesion } = await supabaseClient.auth.getSession();
   if (errorSesion) throw errorSesion;
@@ -119,9 +532,12 @@ const cargarEvento = async () => {
   if (errorPerfil) throw errorPerfil;
 
   if (!puedeGestionarEventos(perfil.rol)) {
-    window.location.replace("index.html");
+    window.location.replace("torneos.html");
     return;
   }
+
+  document.getElementById("nav-gestionar-eventos").hidden = false;
+  agregarPanelNotificaciones(document.querySelector(".nav-links"));
 
   if (!idEvento) {
     mostrarMensaje("No se recibió el ID del evento. Vuelve a Gestión de eventos y selecciona uno.");
@@ -130,7 +546,7 @@ const cargarEvento = async () => {
 
   const { data: evento, error: errorEvento } = await supabaseClient
     .from("torneos")
-    .select("id, nombre, deporte, modalidad")
+    .select("id, nombre, deporte, modalidad, formato")
     .eq("id", idEvento)
     .maybeSingle();
   if (errorEvento) throw errorEvento;
@@ -139,6 +555,7 @@ const cargarEvento = async () => {
     mostrarMensaje("No encontramos ese evento. Vuelve a Gestión de eventos y selecciona uno.");
     return;
   }
+  torneoActual = evento;
 
   const { data: inscripciones, error: errorInscripciones } = await supabaseClient
     .from("inscripciones")
@@ -148,29 +565,70 @@ const cargarEvento = async () => {
   if (errorInscripciones) throw errorInscripciones;
 
   participantes = obtenerParticipantes(inscripciones || [], evento.modalidad);
-
   document.getElementById("sorteo-evento-nombre").textContent =
     evento.nombre || "Sin nombre";
   document.getElementById("sorteo-evento-deporte").textContent =
     evento.deporte || "Sin especificar";
   document.getElementById("sorteo-evento-modalidad").textContent =
     evento.modalidad === "equipos" ? "Por equipos" : "Individual";
+  document.getElementById("sorteo-evento-formato").textContent =
+    evento.formato || "Llaves (Eliminación Directa)";
+  const esGrupos = esFormatoDeGrupos();
   descripcionSorteo.textContent = `${participantes.length} ${
     evento.modalidad === "equipos" ? "equipos" : "participantes"
-  } inscritos listos para sortear.`;
-  estadoSorteo.textContent = participantes.length
-    ? "Pulsa «Iniciar sorteo» para generar los emparejamientos."
-    : "Este evento todavía no tiene inscripciones.";
+  } inscritos. ${
+    esGrupos
+      ? "Se repartirán equilibradamente en los grupos A y B."
+      : "Se sortearán en llaves de eliminación directa."
+  }`;
   mensajeVacio.textContent = participantes.length
     ? "Los enfrentamientos aparecerán aquí."
     : "No hay participantes inscritos para sortear.";
-  botonSorteo.disabled = participantes.length === 0;
-  mensajeEvento.hidden = true;
+  estadoSorteo.textContent = participantes.length
+    ? "Pulsa «Iniciar sorteo» para generar y guardar los enfrentamientos."
+    : "Este evento todavía no tiene inscripciones.";
   detalleEvento.hidden = false;
+  mensajeEvento.hidden = true;
+
+  const faseInicial = esGrupos ? "grupos" : "eliminatoria";
+  const partidosIniciales = await cargarPartidosDeFase(evento.id, faseInicial);
+  if (esGrupos) {
+    partidosGrupos = partidosIniciales;
+    partidosSemifinales = await cargarPartidosDeFase(evento.id, "semifinal");
+    controlesFaseFinal.hidden = !partidosGrupos.length;
+    if (partidosGrupos.length) {
+      botonSorteo.disabled = true;
+      botonSorteo.textContent = "Fase de grupos generada";
+      await presentarResultadosSorteo(partidosGrupos, "grupos");
+      renderizarPartidos();
+      if (partidosSemifinales.length) {
+        renderizarPosiciones(calcularPosiciones(partidosGrupos));
+      }
+      estadoSorteo.textContent = "Los partidos de grupos se cargaron desde la base de datos.";
+      return;
+    }
+    botonSorteo.disabled = participantes.length < 4;
+    if (participantes.length < 4) {
+      estadoSorteo.textContent = "Se necesitan al menos 4 participantes para formar dos grupos.";
+    }
+    return;
+  }
+
+  partidosEliminatoria = partidosIniciales;
+  if (partidosEliminatoria.length) {
+    botonSorteo.disabled = true;
+    botonSorteo.textContent = "Sorteo realizado";
+    await presentarResultadosSorteo(partidosEliminatoria, "eliminatoria");
+    renderizarPartidos();
+    estadoSorteo.textContent = "Los enfrentamientos se cargaron desde la base de datos.";
+    return;
+  }
+
+  botonSorteo.disabled = participantes.length === 0;
 };
 
 const iniciarSorteo = async () => {
-  if (!participantes.length) return;
+  if (!participantes.length || !torneoActual) return;
 
   botonSorteo.disabled = true;
   botonSorteo.textContent = "Sorteando...";
@@ -181,44 +639,81 @@ const iniciarSorteo = async () => {
   nombreB.textContent = "—";
 
   try {
-    const restantes = mezclarFisherYates([...participantes]);
-    const totalEnfrentamientos = Math.floor(restantes.length / 2);
-
-    for (let indice = 0; indice < totalEnfrentamientos; indice++) {
-      const [participanteA, participanteB] = restantes.splice(0, 2);
-      estadoSorteo.textContent =
-        `Sorteando enfrentamiento ${indice + 1} de ${totalEnfrentamientos}...`;
-
-      await Promise.all([
-        animarNombre(nombreA, participanteA, indice * 2),
-        animarNombre(nombreB, participanteB, indice * 2 + 1),
-      ]);
-
-      agregarResultado(
-        `Enfrentamiento ${indice + 1}: ${participanteA} vs ${participanteB}`
-      );
-    }
-
-    if (restantes.length === 1) {
-      const [participanteConPase] = restantes.splice(0, 1);
-      if (totalEnfrentamientos === 0) {
-        await animarNombre(nombreA, participanteConPase, 0);
-        nombreB.textContent = "Pase directo";
+    if (esFormatoDeGrupos()) {
+      if (participantes.length < 4) {
+        throw new Error("Se necesitan al menos 4 participantes para formar dos grupos.");
       }
-      agregarResultado(`Pase directo para ${participanteConPase}`);
+      partidosGrupos = await generarSorteoPorGrupos(torneoActual.id, participantes);
+      await presentarResultadosSorteo(partidosGrupos, "grupos");
+      botonSorteo.textContent = "Fase de grupos generada";
+      estadoSorteo.textContent =
+        "Grupos y enfrentamientos guardados. Registra los resultados para calcular las posiciones.";
+      controlesFaseFinal.hidden = false;
+      renderizarPartidos();
+      mostrarEstadoPartidos("Valida los resultados a medida que se jueguen los partidos.");
+      return;
     }
 
-    estadoSorteo.textContent = "Sorteo finalizado.";
-    botonSorteo.textContent = "Sorteo finalizado";
+    const mezclados = mezclarFisherYates([...participantes]);
+    const filas = [];
+    let numero = 1;
+    while (mezclados.length > 1) {
+      const participanteA = mezclados.shift();
+      const participanteB = mezclados.shift();
+      filas.push({
+        torneo_id: torneoActual.id,
+        fase: "eliminatoria",
+        grupo: "",
+        numero: numero++,
+        participante_a: participanteA,
+        participante_b: participanteB,
+        estado: "programado",
+      });
+    }
+    if (mezclados.length === 1) {
+      filas.push({
+        torneo_id: torneoActual.id,
+        fase: "eliminatoria",
+        grupo: "",
+        numero,
+        participante_a: mezclados[0],
+        participante_b: null,
+        estado: "pase_directo",
+      });
+    }
+    partidosEliminatoria = await insertarPartidos(filas);
+    await presentarResultadosSorteo(partidosEliminatoria, "eliminatoria");
+    botonSorteo.textContent = "Sorteo realizado";
+    estadoSorteo.textContent = "Enfrentamientos de eliminación directa guardados.";
+    renderizarPartidos();
   } catch (error) {
     console.error(error);
-    estadoSorteo.textContent = `No se pudo realizar el sorteo: ${error.message}`;
+    estadoSorteo.textContent = `No se pudo guardar el sorteo: ${error.message}`;
     botonSorteo.disabled = false;
     botonSorteo.textContent = "Iniciar sorteo";
   }
 };
 
+const guardarCrucesFaseFinal = async () => {
+  botonFaseFinal.disabled = true;
+  botonFaseFinal.textContent = "Calculando posiciones...";
+  try {
+    const resultado = await generarCrucesFaseFinal(torneoActual.id);
+    partidosSemifinales = resultado.partidos;
+    renderizarPosiciones(resultado.posiciones);
+    renderizarPartidos();
+    estadoFaseFinal.textContent =
+      "Semifinales generadas: 1.º del Grupo A vs 2.º del Grupo B y 1.º del Grupo B vs 2.º del Grupo A.";
+  } catch (error) {
+    console.error(error);
+    estadoFaseFinal.textContent = `No se pudo generar la fase final: ${error.message}`;
+    botonFaseFinal.disabled = false;
+    botonFaseFinal.textContent = "Generar Fase Final";
+  }
+};
+
 botonSorteo.addEventListener("click", iniciarSorteo);
+botonFaseFinal.addEventListener("click", guardarCrucesFaseFinal);
 
 document.getElementById("cerrar-sesion").addEventListener("click", async () => {
   const { error } = await supabaseClient.auth.signOut();

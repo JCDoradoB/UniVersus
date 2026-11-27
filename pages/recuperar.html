@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recuperar contraseña | UniVersus</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="logo">
+          <a href="../index.html">
+            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
+        <nav class="nav-links" aria-label="Cuenta">
+          <a href="login.html">Iniciar sesión</a>
+          <a href="register.html">Registrarse</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <section class="auth-card">
+        <h1>Recuperar contraseña</h1>
+        <p class="subtitulo">Ingresa tu correo electrónico y te indicaremos los siguientes pasos.</p>
+        <p id="mensaje-recuperacion" class="mensaje-ok" role="status" aria-live="polite" hidden></p>
+
+        <form id="form-recuperar" novalidate>
+          <div class="form-grupo">
+            <label for="correo-recuperacion">Correo electrónico</label>
+            <input
+              id="correo-recuperacion"
+              name="email"
+              type="email"
+              autocomplete="email"
+              placeholder="ejemplo@correounivalle.edu.co"
+              required
+            />
+          </div>
+          <div class="acciones-recuperacion">
+            <button class="btn" type="submit">Enviar enlace de recuperación</button>
+            <a class="btn btn-secundario" href="login.html">Volver a Iniciar sesión</a>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="../js/a11y.js"></script>
+    <script src="../js/recuperar.js"></script>
+  </body>
+</html>

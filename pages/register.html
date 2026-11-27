@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Registro | UniVersus</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="../css/styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
         <p class="logo">
-          <a href="index.html">
-            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          <a href="../index.html">
+            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
           </a>
         </p>
         <nav class="nav-links" aria-label="Cuenta">
@@ -116,6 +116,23 @@
               </p>
             </div>
           </div>
+          <div class="form-grupo consentimiento-grupo">
+            <div class="consentimiento-control">
+              <input
+                id="acepta-privacidad"
+                name="acepta_privacidad"
+                type="checkbox"
+                required
+              />
+              <label for="acepta-privacidad">
+                He leído y acepto la
+                <a href="politica-privacidad.html" target="_blank" rel="noopener noreferrer">
+                  Política de Privacidad y Tratamiento de Datos
+                </a>
+                de UniVersus
+              </label>
+            </div>
+          </div>
           <button class="btn" type="submit">Crear mi cuenta</button>
         </form>
 
@@ -123,7 +140,7 @@
       </section>
     </main>
 
-    <script type="module" src="js/a11y.js"></script>
-    <script type="module" src="js/auth.js"></script>
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/auth.js"></script>
   </body>
 </html>

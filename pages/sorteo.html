@@ -4,21 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Realizar sorteo | UniVersus</title>
-    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="../css/styles.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
     <header class="site-header">
       <div class="header-inner">
         <p class="logo">
-          <a href="index.html">
-            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+          <a href="../index.html">
+            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
           </a>
         </p>
-        <nav class="nav-links" aria-label="Cuenta">
-          <a href="eventos.html">Gestionar eventos</a>
-          <a href="perfil.html">Mi perfil</a>
-          <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+        <nav aria-label="Cuenta">
+          <div class="nav-links">
+            <a id="nav-gestionar-eventos" href="gestion-eventos.html" hidden>Gestionar eventos</a>
+            <a href="perfil.html">Mi perfil</a>
+            <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+          </div>
         </nav>
       </div>
     </header>
@@ -47,6 +49,10 @@
             <div>
               <dt>Modalidad</dt>
               <dd id="sorteo-evento-modalidad"></dd>
+            </div>
+            <div>
+              <dt>Formato</dt>
+              <dd id="sorteo-evento-formato"></dd>
             </div>
           </dl>
 
@@ -91,13 +97,53 @@
             <p class="sorteo-transparencia">
               Los emparejamientos se generan al azar con las inscripciones de este evento.
             </p>
+
+            <section id="seccion-partidos" class="partidos-torneo" aria-labelledby="titulo-partidos" hidden>
+              <h3 id="titulo-partidos">Partidos y resultados</h3>
+              <p id="estado-partidos" class="sorteo-estado" role="status" aria-live="polite"></p>
+              <div id="lista-partidos" class="grupos-partidos"></div>
+
+              <section id="seccion-posiciones" class="seccion-posiciones" aria-labelledby="titulo-posiciones" hidden>
+                <h3 id="titulo-posiciones">Tabla de posiciones</h3>
+                <p class="ayuda">
+                  Victoria: 3 puntos; empate: 1; derrota: 0. En caso de empate, se compara
+                  victorias, diferencia de marcador, puntos anotados y, por último, el nombre.
+                </p>
+                <div class="tabla-inscripciones-contenedor">
+                  <table class="tabla-inscripciones">
+                    <thead>
+                      <tr>
+                        <th scope="col">Grupo</th>
+                        <th scope="col">Pos.</th>
+                        <th scope="col">Equipo</th>
+                        <th scope="col">PJ</th>
+                        <th scope="col">PG</th>
+                        <th scope="col">PE</th>
+                        <th scope="col">PP</th>
+                        <th scope="col">DG</th>
+                        <th scope="col">Pts.</th>
+                      </tr>
+                    </thead>
+                    <tbody id="filas-posiciones"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <div id="controles-fase-final" class="controles-fase-final" hidden>
+                <p id="estado-fase-final" class="sorteo-estado" role="status" aria-live="polite"></p>
+                <button id="generar-fase-final" class="btn" type="button" disabled>
+                  Generar Fase Final
+                </button>
+                <ol id="lista-fase-final" class="sorteo-lista" hidden></ol>
+              </div>
+            </section>
           </section>
         </div>
-        <a class="btn btn-secundario" href="eventos.html">Volver a gestión de eventos</a>
+        <a class="btn btn-secundario" href="gestion-eventos.html">Volver a gestión de eventos</a>
       </section>
     </main>
 
-    <script type="module" src="js/a11y.js"></script>
-    <script type="module" src="js/sorteo-pagina.js"></script>
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/sorteo-pagina.js"></script>
   </body>
 </html>

@@ -15,6 +15,6 @@ Cambios integrados desde la versión mejorada del proyecto:
 
 Pendiente:
 
-1. `Claves-Usuarios.txt` y `seed.html` contienen credenciales de prueba; retirarlas del repositorio y cambiar esas contraseñas antes de publicar.
+1. `Claves-Usuarios.txt` y `pages/seed.html` contienen credenciales de prueba; retirarlas del repositorio y cambiar esas contraseñas antes de publicar.
 2. No existe un flujo para recuperar contraseñas.
 3. Conviene probar con lector de pantalla y con usuarios reales; estos cambios se revisaron sobre el código.

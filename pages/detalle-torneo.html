@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Detalle del torneo | UniVersus</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="logo">
+          <a href="../index.html">
+            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
+          </a>
+        </p>
+        <nav aria-label="Navegación principal">
+          <div id="nav-cuenta" class="nav-links">
+            <a href="torneos.html">Volver a torneos</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" class="pagina-detalle-torneo" tabindex="-1">
+      <p id="estado-detalle-torneo" class="mensaje" role="status" aria-live="polite">
+        Cargando información del torneo...
+      </p>
+
+      <article id="detalle-torneo" class="detalle-torneo" hidden>
+        <header class="detalle-torneo-encabezado">
+          <div id="contenedor-imagen-torneo" class="detalle-torneo-imagen" hidden>
+            <img id="imagen-torneo" alt="" />
+          </div>
+          <div class="detalle-torneo-resumen">
+            <p class="detalle-torneo-kicker">Torneo universitario</p>
+            <h1 id="nombre-torneo"></h1>
+            <p id="deporte-torneo" class="detalle-torneo-deporte"></p>
+            <span id="formato-torneo" class="detalle-torneo-formato"></span>
+            <dl class="detalle-torneo-fechas">
+              <div>
+                <dt>Fecha</dt>
+                <dd id="fechas-torneo"></dd>
+              </div>
+              <div>
+                <dt>Estado</dt>
+                <dd id="estado-inscripcion-torneo"></dd>
+              </div>
+            </dl>
+          </div>
+        </header>
+
+        <section id="vista-clasificacion" class="detalle-torneo-seccion" aria-labelledby="titulo-clasificacion" hidden>
+          <h2 id="titulo-clasificacion">Tabla de clasificación</h2>
+          <p id="estado-clasificacion" class="detalle-torneo-ayuda" role="status" aria-live="polite"></p>
+          <p id="clasificacion-vacia" class="mensaje" hidden></p>
+          <div id="contenedor-clasificacion" class="tabla-inscripciones-contenedor" hidden>
+            <table class="tabla-clasificacion">
+              <thead>
+                <tr>
+                  <th scope="col">Grupo</th>
+                  <th scope="col">Posición</th>
+                  <th scope="col">Participante</th>
+                  <th scope="col">PJ</th>
+                  <th scope="col">PG</th>
+                  <th scope="col">PE</th>
+                  <th scope="col">PP</th>
+                  <th scope="col">Puntos</th>
+                </tr>
+              </thead>
+              <tbody id="filas-clasificacion"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="vista-llaves" class="detalle-torneo-seccion" aria-labelledby="titulo-llaves" hidden>
+          <h2 id="titulo-llaves">Llaves de eliminación</h2>
+          <p id="llaves-vacias" class="mensaje" hidden></p>
+          <div id="bracket-torneo" class="bracket-torneo" aria-label="Enfrentamientos por fase"></div>
+        </section>
+      </article>
+    </main>
+
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/detalle-torneo.js"></script>
+  </body>
+</html>

@@ -144,8 +144,8 @@ if (formularioLogin) {
       }
 
       window.location.href = puedeGestionarEventos(perfil.rol)
-        ? "eventos.html"
-        : "index.html";
+        ? "gestion-eventos.html"
+        : "torneos.html";
     } catch (error) {
       console.error(error);
       mostrarMensaje(mensajeError, "No pudimos iniciar la sesión. Revisa tu conexión a internet e inténtalo de nuevo.");
@@ -173,6 +173,7 @@ if (formularioRegistro) {
     const programa = campoPrograma.value;
     const correo = formularioRegistro.email.value.trim();
     const password = formularioRegistro.password.value;
+    const aceptaPrivacidad = formularioRegistro.acepta_privacidad;
 
     const valido = revisar(mensajeError, [
       [formularioRegistro.nombre, nombre ? null : "Escribe tu nombre completo."],
@@ -185,6 +186,12 @@ if (formularioRegistro) {
           : password.length < 8
             ? `La contraseña necesita al menos 8 caracteres; te faltan ${8 - password.length}.`
             : null,
+      ],
+      [
+        aceptaPrivacidad,
+        aceptaPrivacidad.checked
+          ? null
+          : "Debes aceptar la política de privacidad para continuar.",
       ],
     ]);
     if (!valido) return;

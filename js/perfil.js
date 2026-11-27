@@ -1,6 +1,7 @@
 import { supabaseClient } from "./supabase.js";
 import { puedeGestionarEventos } from "./roles.js";
 import { conectarMedidorPassword } from "./password-meter.js";
+import { agregarPanelNotificaciones } from "./notificaciones.js";
 
 const elementoNombre = document.getElementById("perfil-nombre");
 const elementoCorreo = document.getElementById("perfil-correo");
@@ -12,8 +13,19 @@ const mensajeError = document.getElementById("mensaje-error-password");
 const mensajeOk = document.getElementById("mensaje-ok-password");
 const formulario = document.getElementById("form-cambiar-password");
 const botonGuardar = document.getElementById("guardar-password");
+const botonCancelar = document.getElementById("cancelar-password");
 const modalPassword = document.getElementById("modal-password");
+const botonCerrarModal = document.getElementById("cerrar-modal-password");
 const enlaceCrearEvento = document.getElementById("crear-evento-nav");
+let cambioPasswordEnCurso = false;
+
+const restablecerBotonGuardar = () => {
+  botonGuardar.disabled = false;
+  botonGuardar.removeAttribute("aria-busy");
+  botonGuardar.classList.remove("btn-password-cargando", "btn-password-exito");
+  botonGuardar.textContent = "Guardar cambios";
+};
+
 const actualizarMedidorPassword = conectarMedidorPassword(
   formulario.elements.password_nueva,
   document.getElementById("nivel-password"),
@@ -45,18 +57,29 @@ document.getElementById("abrir-modal-password").addEventListener("click", () => 
   formulario.elements.password_actual.focus();
 });
 
-document.getElementById("cancelar-password").addEventListener("click", () => {
+botonCancelar.addEventListener("click", () => {
   modalPassword.close();
 });
 
+botonCerrarModal.addEventListener("click", () => {
+  modalPassword.close();
+});
+
+modalPassword.addEventListener("cancel", (evento) => {
+  if (cambioPasswordEnCurso) evento.preventDefault();
+});
+
 modalPassword.addEventListener("click", (evento) => {
-  if (evento.target === modalPassword) modalPassword.close();
+  if (evento.target === modalPassword && !cambioPasswordEnCurso) modalPassword.close();
 });
 
 modalPassword.addEventListener("close", () => {
   formulario.reset();
   actualizarMedidorPassword();
   limpiarMensaje(mensajeError);
+  botonCancelar.disabled = false;
+  botonCerrarModal.disabled = false;
+  restablecerBotonGuardar();
 });
 
 const cargarPerfil = async () => {
@@ -77,6 +100,7 @@ const cargarPerfil = async () => {
   if (error) throw error;
 
   enlaceCrearEvento.hidden = !puedeGestionarEventos(perfil.rol);
+  agregarPanelNotificaciones(document.querySelector(".nav-links"));
   elementoNombre.textContent = perfil.nombre || "Sin nombre";
   elementoCorreo.textContent = usuario.email || "Sin correo";
   elementoPrograma.textContent = perfil.programa || "Sin especificar";
@@ -122,6 +146,13 @@ formulario.addEventListener("submit", async (evento) => {
   }
 
   botonGuardar.disabled = true;
+  botonGuardar.setAttribute("aria-busy", "true");
+  botonGuardar.classList.add("btn-password-cargando");
+  botonGuardar.textContent = "Guardando...";
+  botonCancelar.disabled = true;
+  botonCerrarModal.disabled = true;
+  cambioPasswordEnCurso = true;
+  let actualizacionExitosa = false;
   try {
     const { data: sesionData, error: errorSesion } = await supabaseClient.auth.getSession();
     if (errorSesion) throw errorSesion;
@@ -149,12 +180,23 @@ formulario.addEventListener("submit", async (evento) => {
 
     formulario.reset();
     mostrarMensaje(mensajeOk, "Tu contraseña se cambió correctamente.");
-    modalPassword.close();
+    cambioPasswordEnCurso = false;
+    actualizacionExitosa = true;
+    botonGuardar.classList.remove("btn-password-cargando");
+    botonGuardar.classList.add("btn-password-exito");
+    botonGuardar.textContent = "✔ ¡Actualizada!";
+    botonGuardar.setAttribute("aria-busy", "false");
+    window.setTimeout(() => {
+      if (modalPassword.open) modalPassword.close();
+    }, 2000);
   } catch (error) {
     console.error(error);
     mostrarMensaje(mensajeError, "No se pudo cambiar la contraseña. Revisa tu conexión y vuelve a intentarlo; tu contraseña actual sigue vigente.");
   } finally {
-    botonGuardar.disabled = false;
+    cambioPasswordEnCurso = false;
+    botonCancelar.disabled = false;
+    botonCerrarModal.disabled = false;
+    if (!actualizacionExitosa) restablecerBotonGuardar();
   }
 });
 

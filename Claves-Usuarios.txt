@@ -9,3 +9,6 @@ Contraseña: Password123*
 Usuario de Prueba
 Correo: nataliaj@universus.com
 Contraseña:natalia123
+
+Correo:
+Contraseña: Nene/123

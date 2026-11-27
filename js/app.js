@@ -3,12 +3,23 @@ import {
   claseEstadoInscripcion,
   etiquetaCuposDisponibles,
   etiquetaEstadoInscripcion,
+  esTorneoCancelado,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
 import { puedeGestionarEventos } from "./roles.js";
+import { agregarPanelNotificaciones } from "./notificaciones.js";
+
+const rutaPagina = (archivo) =>
+  window.location.pathname.split("/").includes("pages")
+    ? archivo
+    : `pages/${archivo}`;
 
 const listaTorneos = document.getElementById("lista-torneos");
 const mensajeVacio = document.getElementById("mensaje-vacio");
+const buscarTorneo = document.getElementById("buscar-torneo");
+const filtroDeporte = document.getElementById("filtro-deporte");
+const formularioFiltros = document.getElementById("filtros-torneos");
+const mensajeSinResultados = document.getElementById("mensaje-sin-resultados");
 const navCuenta = document.getElementById("nav-cuenta");
 const dialogoInscripcion = document.getElementById("dialogo-inscripcion");
 const formularioInscripcion = document.getElementById("form-inscripcion");
@@ -25,6 +36,13 @@ let torneoSeleccionado = null;
 const torneosInscritos = new Set();
 const botonesInscripcion = new Map();
 const conteosInscripciones = new Map();
+
+const normalizarTexto = (texto) =>
+  String(texto || "")
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 
 const marcarComoInscrito = (torneoId) => {
   torneosInscritos.add(torneoId);
@@ -93,7 +111,7 @@ const abrirFormularioInscripcion = async (torneo) => {
   if (error) throw error;
 
   if (!data.session?.user) {
-    window.location.href = "login.html";
+    window.location.href = rutaPagina("login.html");
     return;
   }
 
@@ -110,6 +128,8 @@ const abrirFormularioInscripcion = async (torneo) => {
 const crearTarjeta = (torneo) => {
   const articulo = document.createElement("article");
   articulo.className = "tarjeta-torneo";
+  articulo.dataset.nombre = normalizarTexto(torneo.nombre || "Torneo sin nombre");
+  articulo.dataset.deporte = normalizarTexto(torneo.deporte || "");
 
   const titulo = document.createElement("h2");
   titulo.textContent = torneo.nombre || "Torneo sin nombre";
@@ -190,8 +210,64 @@ const crearTarjeta = (torneo) => {
     });
   });
 
-  articulo.append(imagenDeporte, titulo, meta, fechas, chip, botonInscribirme);
+  const enlaceDetalle = document.createElement("a");
+  enlaceDetalle.className = "btn btn-secundario btn-detalle-torneo";
+  enlaceDetalle.href = `${rutaPagina("detalle-torneo.html")}?${new URLSearchParams({ torneo: torneo.id })}`;
+  enlaceDetalle.textContent = "Ver detalle";
+
+  const acciones = document.createElement("div");
+  acciones.className = "acciones-tarjeta-torneo";
+  acciones.append(enlaceDetalle, botonInscribirme);
+
+  articulo.append(imagenDeporte, titulo, meta, fechas, chip, acciones);
   return articulo;
+};
+
+const actualizarOpcionesDeporte = (torneos) => {
+  if (!filtroDeporte) return;
+
+  const deporteSeleccionado = filtroDeporte.value;
+  const deportes = [...new Set(
+    torneos
+      .map((torneo) => String(torneo.deporte || "").trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "es"));
+
+  filtroDeporte.replaceChildren();
+  const opcionTodos = document.createElement("option");
+  opcionTodos.value = "";
+  opcionTodos.textContent = "Todos los deportes";
+  filtroDeporte.append(opcionTodos);
+
+  deportes.forEach((deporte) => {
+    const opcion = document.createElement("option");
+    opcion.value = normalizarTexto(deporte);
+    opcion.textContent = deporte;
+    filtroDeporte.append(opcion);
+  });
+
+  if (deportes.some((deporte) => normalizarTexto(deporte) === deporteSeleccionado)) {
+    filtroDeporte.value = deporteSeleccionado;
+  }
+};
+
+const aplicarFiltrosTorneos = () => {
+  if (!listaTorneos) return;
+
+  const textoBuscado = normalizarTexto(buscarTorneo?.value);
+  const deporteBuscado = filtroDeporte?.value || "";
+  let cantidadVisible = 0;
+
+  listaTorneos.querySelectorAll(".tarjeta-torneo").forEach((tarjeta) => {
+    const coincideNombre = tarjeta.dataset.nombre.includes(textoBuscado);
+    const coincideDeporte = !deporteBuscado || tarjeta.dataset.deporte === deporteBuscado;
+    tarjeta.hidden = !coincideNombre || !coincideDeporte;
+    if (!tarjeta.hidden) cantidadVisible++;
+  });
+
+  if (mensajeSinResultados) {
+    mensajeSinResultados.hidden = cantidadVisible > 0;
+  }
 };
 
 const mostrarError = (texto) => {
@@ -223,6 +299,14 @@ const cargarTorneos = async () => {
 
   if (!data || data.length === 0) {
     mostrarError("Aún no hay torneos publicados. Vuelve pronto para inscribirte.");
+    return;
+  }
+
+  const torneosActivos = data.filter((torneo) => !esTorneoCancelado(torneo));
+  if (torneosActivos.length === 0) {
+    listaTorneos.replaceChildren();
+    actualizarOpcionesDeporte(torneosActivos);
+    mostrarError("No hay torneos activos publicados. Vuelve pronto para inscribirte.");
     return;
   }
 
@@ -258,7 +342,9 @@ const cargarTorneos = async () => {
     }
   }
 
-  listaTorneos.replaceChildren(...data.map(crearTarjeta));
+  listaTorneos.replaceChildren(...torneosActivos.map(crearTarjeta));
+  actualizarOpcionesDeporte(torneosActivos);
+  aplicarFiltrosTorneos();
   if (erroresCarga.length) {
     mostrarError(erroresCarga.join(" "));
   } else if (mensajeVacio) {
@@ -270,30 +356,55 @@ const actualizarNavegacion = async () => {
   if (!navCuenta) return;
 
   const { data, error } = await supabaseClient.auth.getSession();
-  if (error || !data.session) return;
+  if (error) {
+    console.error(error);
+    mostrarError("No se pudo verificar tu sesión.");
+    const enlaceLogin = document.createElement("a");
+    enlaceLogin.href = rutaPagina("login.html");
+    enlaceLogin.textContent = "Iniciar sesión";
+    const enlaceRegistro = document.createElement("a");
+    enlaceRegistro.href = rutaPagina("register.html");
+    enlaceRegistro.textContent = "Registrarse";
+    navCuenta.replaceChildren(enlaceLogin, enlaceRegistro);
+    return;
+  }
+
+  if (!data.session?.user) {
+    const enlaceLogin = document.createElement("a");
+    enlaceLogin.href = rutaPagina("login.html");
+    enlaceLogin.textContent = "Iniciar sesión";
+    const enlaceRegistro = document.createElement("a");
+    enlaceRegistro.href = rutaPagina("register.html");
+    enlaceRegistro.textContent = "Registrarse";
+    navCuenta.replaceChildren(enlaceLogin, enlaceRegistro);
+    return;
+  }
 
   const usuario = data.session.user;
-  const { data: perfil } = await supabaseClient
+  const { data: perfil, error: errorPerfil } = await supabaseClient
     .from("perfiles")
-    .select("nombre, rol")
+    .select("rol")
     .eq("id", usuario.id)
     .maybeSingle();
 
-  const enlacePerfil = document.createElement("a");
-  enlacePerfil.href = "perfil.html";
-  enlacePerfil.textContent = "Mi perfil";
-
   const enlacesCuenta = [];
-  if (puedeGestionarEventos(perfil?.rol)) {
-    const enlaceCrearEvento = document.createElement("a");
-    enlaceCrearEvento.href = "eventos.html";
-    enlaceCrearEvento.textContent = "Gestionar eventos";
-    enlacesCuenta.push(enlaceCrearEvento);
+  if (errorPerfil) {
+    console.error(errorPerfil);
+    mostrarError("No se pudo comprobar tu rol. Se ocultó el acceso a gestión de eventos.");
+  } else if (puedeGestionarEventos(perfil?.rol)) {
+    const enlaceGestionar = document.createElement("a");
+    enlaceGestionar.href = rutaPagina("gestion-eventos.html");
+    enlaceGestionar.textContent = "Gestionar eventos";
+    enlacesCuenta.push(enlaceGestionar);
   }
-  enlacesCuenta.push(enlacePerfil);
+
+  const enlacePerfil = document.createElement("a");
+  enlacePerfil.href = rutaPagina("perfil.html");
+  enlacePerfil.textContent = "Mi perfil";
 
   const cerrarSesion = document.createElement("button");
   cerrarSesion.className = "btn-enlace";
+  cerrarSesion.id = "cerrar-sesion";
   cerrarSesion.type = "button";
   cerrarSesion.textContent = "Cerrar sesión";
   cerrarSesion.addEventListener("click", async () => {
@@ -306,7 +417,8 @@ const actualizarNavegacion = async () => {
     window.location.reload();
   });
 
-  navCuenta.replaceChildren(...enlacesCuenta, cerrarSesion);
+  navCuenta.replaceChildren(...enlacesCuenta, enlacePerfil, cerrarSesion);
+  agregarPanelNotificaciones(navCuenta);
 };
 
 const cerrarDialogoInscripcion = () => {
@@ -324,6 +436,12 @@ dialogoInscripcion.addEventListener("close", () => {
 
 document.getElementById("cerrar-inscripcion").addEventListener("click", cerrarDialogoInscripcion);
 document.getElementById("cancelar-inscripcion").addEventListener("click", cerrarDialogoInscripcion);
+buscarTorneo?.addEventListener("input", aplicarFiltrosTorneos);
+filtroDeporte?.addEventListener("change", aplicarFiltrosTorneos);
+formularioFiltros?.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  aplicarFiltrosTorneos();
+});
 formularioInscripcion.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limpiarMensajeInscripcion();
@@ -335,7 +453,7 @@ formularioInscripcion.addEventListener("submit", async (evento) => {
     const { data: sesion, error: errorSesion } = await supabaseClient.auth.getSession();
     if (errorSesion) throw errorSesion;
     if (!sesion.session?.user) {
-      window.location.href = "login.html";
+      window.location.href = rutaPagina("login.html");
       return;
     }
 

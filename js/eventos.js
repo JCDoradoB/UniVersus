@@ -1,8 +1,13 @@
 import { supabaseClient } from "./supabase.js";
 import { normalizarRol, puedeGestionarEventos as rolPuedeGestionarEventos } from "./roles.js";
 import {
+  agregarPanelNotificaciones,
+  crearNotificacionesParaInscritos,
+} from "./notificaciones.js";
+import {
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
+  esTorneoCancelado,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
 
@@ -13,6 +18,11 @@ const mensajeEventos = document.getElementById("mensaje-eventos");
 const mensajeError = document.getElementById("mensaje-error");
 const mensajeOk = document.getElementById("mensaje-ok");
 const listaTorneos = document.getElementById("lista-torneos");
+const buscarEvento = document.getElementById("buscar-evento");
+const filtroDeporteEvento = document.getElementById("filtro-deporte-evento");
+const formularioFiltrosEventos = document.getElementById("filtros-eventos");
+const mensajeSinResultados = document.getElementById("mensaje-sin-resultados-eventos");
+const enlaceGestionarEventos = document.getElementById("nav-gestionar-eventos");
 const saludo = document.getElementById("saludo");
 const contadorUsuarios = document.getElementById("contador-usuarios");
 const textoContadorUsuarios = document.getElementById("texto-contador-usuarios");
@@ -34,6 +44,13 @@ let eventoEnEdicion = null;
 let modoSoloFechas = false;
 const conteosInscripciones = new Map();
 
+const normalizarTexto = (texto) =>
+  String(texto || "")
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
 const mostrarMensaje = (elemento, texto) => {
   elemento.textContent = texto;
   elemento.hidden = false;
@@ -44,6 +61,60 @@ const limpiarMensaje = (elemento) => {
   elemento.textContent = "";
   elemento.hidden = true;
   elemento.classList.remove("visible");
+};
+
+const cancelarEvento = async (torneo, botonCancelar) => {
+  const nombreEvento = torneo.nombre || "Evento";
+  if (!window.confirm(`¿Cancelar «${nombreEvento}»? Las personas inscritas ya no podrán participar y no podrás reactivarlo desde esta página.`)) return;
+
+  botonCancelar.disabled = true;
+  limpiarMensaje(mensajeEventos);
+  limpiarMensaje(mensajeError);
+  limpiarMensaje(mensajeOk);
+  let eventoCancelado = false;
+
+  try {
+    const cantidadNotificada = await crearNotificacionesParaInscritos(
+      torneo.id,
+      `El evento ${nombreEvento} ha sido cancelado por la organización.`
+    );
+    const { data, error } = await supabaseClient
+      .from("torneos")
+      .update({ estado: "cancelado" })
+      .eq("id", torneo.id)
+      .select("id");
+    if (error) throw error;
+    if (!data?.length) {
+      mostrarMensaje(mensajeEventos, "No se canceló el evento. Verifica los permisos de edición.");
+      return;
+    }
+
+    eventoCancelado = true;
+    mostrarMensaje(
+      mensajeOk,
+      cantidadNotificada
+        ? `Evento «${nombreEvento}» cancelado. Se notificó a ${cantidadNotificada} inscrito${cantidadNotificada === 1 ? "" : "s"}.`
+        : `Evento «${nombreEvento}» cancelado. No había inscritos a quienes notificar.`
+    );
+    await cargarEventos();
+  } catch (error) {
+    console.error("No se pudo cancelar el evento.", error);
+    mostrarMensaje(mensajeEventos, `No se pudo cancelar el evento. ${error.message}`);
+  } finally {
+    botonCancelar.disabled = eventoCancelado;
+  }
+};
+
+const aplazarEvento = async (torneo, fechaInicio, fechaFin) => {
+  const cambioFecha =
+    String(torneo.fecha_inicio || "") !== fechaInicio ||
+    String(torneo.fecha_fin || "") !== fechaFin;
+  if (!cambioFecha) return 0;
+
+  return crearNotificacionesParaInscritos(
+    torneo.id,
+    `El evento ${torneo.nombre || "Evento"} ha cambiado su fecha. Revisa los nuevos detalles.`
+  );
 };
 
 document.getElementById("abrir-formulario").addEventListener("click", () => {
@@ -116,6 +187,7 @@ const editarEvento = (torneo, soloFechas = false) => {
   formulario.elements.nombre.value = torneo.nombre || "";
   formulario.elements.deporte.value = torneo.deporte || "";
   formulario.elements.modalidad.value = torneo.modalidad || "individual";
+  formulario.elements.formato.value = torneo.formato || "";
   formulario.elements.inscripciones_inicio.value = torneo.inscripciones_inicio || "";
   formulario.elements.inscripciones_fin.value = torneo.inscripciones_fin || "";
   formulario.elements.fecha_inicio.value = torneo.fecha_inicio || "";
@@ -233,6 +305,8 @@ const mostrarInscritos = async (torneo) => {
 const crearTarjeta = (torneo) => {
   const articulo = document.createElement("article");
   articulo.className = "tarjeta-torneo";
+  articulo.dataset.nombre = normalizarTexto(torneo.nombre || "Evento sin nombre");
+  articulo.dataset.deporte = normalizarTexto(torneo.deporte || "");
 
   const titulo = document.createElement("h3");
   titulo.textContent = torneo.nombre || "Evento sin nombre";
@@ -299,27 +373,7 @@ const crearTarjeta = (torneo) => {
     botonCancelar.textContent = "Cancelar evento";
     botonCancelar.setAttribute("aria-label", `Cancelar evento ${torneo.nombre || ""}`.trim());
     botonCancelar.disabled = estadoCalculado === "cancelado";
-    botonCancelar.addEventListener("click", async () => {
-      if (!window.confirm(`¿Cancelar «${torneo.nombre}»? Las personas inscritas ya no podrán participar y no podrás reactivarlo desde esta página.`)) return;
-      botonCancelar.disabled = true;
-      const { data, error } = await supabaseClient
-        .from("torneos")
-        .update({ estado: "cancelado" })
-        .eq("id", torneo.id)
-        .select("id");
-      botonCancelar.disabled = false;
-
-      if (error) {
-        mostrarMensaje(mensajeEventos, `No se pudo cancelar el evento. ${error.message}`);
-        return;
-      }
-      if (!data?.length) {
-        mostrarMensaje(mensajeEventos, "No se canceló el evento. Verifica los permisos de edición.");
-        return;
-      }
-      mostrarMensaje(mensajeOk, `Evento «${torneo.nombre}» cancelado.`);
-      await cargarEventos();
-    });
+    botonCancelar.addEventListener("click", () => cancelarEvento(torneo, botonCancelar));
 
     const botonVerInscritos = document.createElement("button");
     botonVerInscritos.className = "btn btn-ver-inscritos";
@@ -352,11 +406,51 @@ const crearTarjeta = (torneo) => {
   return articulo;
 };
 
+const actualizarOpcionesDeporte = (torneos) => {
+  const seleccionado = filtroDeporteEvento.value;
+  const deportes = [...new Set(
+    torneos
+      .map((torneo) => String(torneo.deporte || "").trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, "es"));
+
+  filtroDeporteEvento.replaceChildren();
+  const opcionTodos = document.createElement("option");
+  opcionTodos.value = "";
+  opcionTodos.textContent = "Todos los deportes";
+  filtroDeporteEvento.append(opcionTodos);
+  deportes.forEach((deporte) => {
+    const opcion = document.createElement("option");
+    opcion.value = normalizarTexto(deporte);
+    opcion.textContent = deporte;
+    filtroDeporteEvento.append(opcion);
+  });
+  if (deportes.some((deporte) => normalizarTexto(deporte) === seleccionado)) {
+    filtroDeporteEvento.value = seleccionado;
+  }
+};
+
+const aplicarFiltrosEventos = () => {
+  const nombreBuscado = normalizarTexto(buscarEvento.value);
+  const deporteSeleccionado = filtroDeporteEvento.value;
+  let visibles = 0;
+
+  listaTorneos.querySelectorAll(".tarjeta-torneo").forEach((tarjeta) => {
+    const coincideNombre = tarjeta.dataset.nombre.includes(nombreBuscado);
+    const coincideDeporte =
+      !deporteSeleccionado || tarjeta.dataset.deporte === deporteSeleccionado;
+    tarjeta.hidden = !coincideNombre || !coincideDeporte;
+    if (!tarjeta.hidden) visibles++;
+  });
+
+  mensajeSinResultados.hidden = visibles > 0;
+};
+
 const cargarEventos = async () => {
   let { data, error } = await supabaseClient
     .from("torneos")
     .select(
-      "id, nombre, deporte, modalidad, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
+      "id, nombre, deporte, modalidad, formato, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
     )
     .order("fecha_inicio", { ascending: true });
 
@@ -369,7 +463,7 @@ const cargarEventos = async () => {
   ) {
     const resultadoAnterior = await supabaseClient
       .from("torneos")
-      .select("id, nombre, deporte, modalidad, fecha_inicio, cupos, estado")
+      .select("id, nombre, deporte, modalidad, formato, fecha_inicio, cupos, estado")
       .order("fecha_inicio", { ascending: true });
     data = resultadoAnterior.data;
     error = resultadoAnterior.error;
@@ -411,6 +505,14 @@ const cargarEventos = async () => {
     return;
   }
 
+  const eventosActivos = data.filter((torneo) => !esTorneoCancelado(torneo));
+  if (eventosActivos.length === 0) {
+    listaTorneos.replaceChildren();
+    actualizarOpcionesDeporte(eventosActivos);
+    mostrarMensaje(mensajeEventos, "No hay eventos activos para mostrar.");
+    return;
+  }
+
   if (fechasDisponibles) {
     limpiarMensaje(mensajeEventos);
   } else {
@@ -425,7 +527,9 @@ const cargarEventos = async () => {
       `No se pudieron cargar los conteos de inscritos. Ejecuta la migración contadores_y_gestion_inscripciones en Supabase. ${errorConteos.message}`
     );
   }
-  listaTorneos.replaceChildren(...data.map(crearTarjeta));
+  listaTorneos.replaceChildren(...eventosActivos.map(crearTarjeta));
+  actualizarOpcionesDeporte(eventosActivos);
+  aplicarFiltrosEventos();
 };
 
 const formatearFechaInscripcion = (fecha) => {
@@ -469,10 +573,12 @@ const iniciar = async () => {
   const rol = normalizarRol(perfil.rol);
   puedeGestionarEventos = rolPuedeGestionarEventos(rol);
   if (!puedeGestionarEventos) {
-    window.location.replace("index.html");
+    window.location.replace("torneos.html");
     return;
   }
 
+  enlaceGestionarEventos.hidden = false;
+  agregarPanelNotificaciones(document.getElementById("nav-cuenta"));
   seccionCrear.hidden = false;
 
   if (rol === "administrador") {
@@ -491,6 +597,13 @@ const iniciar = async () => {
 
   await cargarEventos();
 };
+
+buscarEvento.addEventListener("input", aplicarFiltrosEventos);
+filtroDeporteEvento.addEventListener("change", aplicarFiltrosEventos);
+formularioFiltrosEventos.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  aplicarFiltrosEventos();
+});
 
 formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
@@ -551,6 +664,7 @@ formulario.addEventListener("submit", async (evento) => {
           nombre: String(datos.get("nombre")).trim(),
           deporte: String(datos.get("deporte")).trim(),
           modalidad: String(datos.get("modalidad")),
+          formato: String(datos.get("formato")),
           imagen_url: String(datos.get("imagen_url") || "").trim() || null,
           inscripciones_inicio: inicioInscripciones,
           inscripciones_fin: finInscripciones,
@@ -571,13 +685,15 @@ formulario.addEventListener("submit", async (evento) => {
     const error = resultado.error;
 
     if (error) {
-      const mensaje = /fecha_fin|inscripciones_inicio|inscripciones_fin/i.test(error.message)
-        ? "Supabase aún no reconoce las columnas nuevas de fechas. Este problema afecta tanto a administradores como a organizadores. Ejecuta supabase/migrations/20261104200000_inscripciones_torneos.sql en el SQL Editor del proyecto conectado y vuelve a intentar."
-        : /permission denied for table torneos/i.test(error.message)
-          ? `Falta el permiso SQL ${eventoEnEdicion ? "UPDATE" : "INSERT"} en public.torneos. Ejecuta la migración correspondiente en el proyecto conectado ${error.code ? `(código ${error.code})` : ""}.`
-          : /row-level security|new row violates/i.test(error.message)
-            ? `La política RLS rechazó la operación. Verifica que el perfil asociado a esta sesión tenga rol administrador u organizador y que aplicaste la migración para editar eventos. ${error.message}`
-            : `No se pudo ${eventoEnEdicion ? "guardar los cambios" : "publicar el evento"}. ${error.message}`;
+      const mensaje = /formato/i.test(error.message)
+        ? "Supabase aún no reconoce la columna formato en public.torneos. Ejecuta supabase/migrations/20261127030359_add_formato_to_torneos.sql y vuelve a intentarlo."
+        : /fecha_fin|inscripciones_inicio|inscripciones_fin/i.test(error.message)
+          ? "Supabase aún no reconoce las columnas nuevas de fechas. Este problema afecta tanto a administradores como a organizadores. Ejecuta supabase/migrations/20261104200000_inscripciones_torneos.sql en el SQL Editor del proyecto conectado y vuelve a intentar."
+          : /permission denied for table torneos/i.test(error.message)
+            ? `Falta el permiso SQL ${eventoEnEdicion ? "UPDATE" : "INSERT"} en public.torneos. Ejecuta la migración correspondiente en el proyecto conectado ${error.code ? `(código ${error.code})` : ""}.`
+            : /row-level security|new row violates/i.test(error.message)
+              ? `La política RLS rechazó la operación. Verifica que el perfil asociado a esta sesión tenga rol administrador u organizador y que aplicaste la migración para editar eventos. ${error.message}`
+              : `No se pudo ${eventoEnEdicion ? "guardar los cambios" : "publicar el evento"}. ${error.message}`;
 
       mostrarMensaje(mensajeError, mensaje);
       return;
@@ -593,6 +709,12 @@ formulario.addEventListener("submit", async (evento) => {
 
     const estabaEditando = Boolean(eventoEnEdicion);
     const estabaAplazando = modoSoloFechas;
+    const eventoAplazado = eventoEnEdicion;
+    const debeNotificarAplazamiento =
+      estabaAplazando &&
+      eventoAplazado &&
+      (String(eventoAplazado.fecha_inicio || "") !== inicioEvento ||
+        String(eventoAplazado.fecha_fin || "") !== finEvento);
     formulario.reset();
     dialogoEvento.close();
     eventoEnEdicion = null;
@@ -600,14 +722,36 @@ formulario.addEventListener("submit", async (evento) => {
     configurarCamposSoloFechas(false);
     tituloFormulario.textContent = "Crear un evento";
     botonGuardar.textContent = "Publicar evento";
-    mostrarMensaje(
-      mensajeOk,
-      estabaAplazando
-        ? "Nuevas fechas guardadas correctamente."
-        : estabaEditando
-          ? "Cambios guardados correctamente."
-          : "Evento publicado correctamente."
-    );
+    if (debeNotificarAplazamiento) {
+      try {
+        const cantidadNotificada = await aplazarEvento(
+          eventoAplazado,
+          inicioEvento,
+          finEvento
+        );
+        mostrarMensaje(
+          mensajeOk,
+          cantidadNotificada
+            ? `Nuevas fechas guardadas. Se notificó a ${cantidadNotificada} inscrito${cantidadNotificada === 1 ? "" : "s"}.`
+            : "Nuevas fechas guardadas. No había inscritos a quienes notificar."
+        );
+      } catch (errorNotificaciones) {
+        console.error("Las nuevas fechas se guardaron, pero falló el envío de notificaciones.", errorNotificaciones);
+        mostrarMensaje(
+          mensajeError,
+          `Las nuevas fechas se guardaron, pero no se pudieron notificar los inscritos. ${errorNotificaciones.message}`
+        );
+      }
+    } else {
+      mostrarMensaje(
+        mensajeOk,
+        estabaAplazando
+          ? "Nuevas fechas guardadas correctamente."
+          : estabaEditando
+            ? "Cambios guardados correctamente."
+            : "Evento publicado correctamente."
+      );
+    }
     await cargarEventos();
   } catch (error) {
     mostrarMensaje(
