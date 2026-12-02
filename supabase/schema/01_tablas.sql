@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS public.torneos (
 );
 
 -- TABLA: partidos.
--- Conserva los sorteos, marcadores validados y cruces de cada torneo.
+-- Conserva los sorteos, resultados y cruces de cada torneo.
 CREATE TABLE IF NOT EXISTS public.partidos (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     torneo_id uuid NOT NULL REFERENCES public.torneos(id) ON DELETE CASCADE,
@@ -69,8 +69,18 @@ CREATE TABLE IF NOT EXISTS public.partidos (
     participante_b text,
     marcador_a integer,
     marcador_b integer,
+    set1_a integer,
+    set1_b integer,
+    set2_a integer,
+    set2_b integer,
+    set3_a integer,
+    set3_b integer,
+    set4_a integer,
+    set4_b integer,
+    set5_a integer,
+    set5_b integer,
     estado text NOT NULL DEFAULT 'programado'
-      CHECK (estado IN ('programado', 'validado', 'pase_directo')),
+      CHECK (estado IN ('programado', 'validado', 'finalizado', 'pase_directo')),
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT partidos_marcadores_check
       CHECK (
@@ -84,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.partidos (
       ),
     CONSTRAINT partidos_resultado_validado_check
       CHECK (
-        estado <> 'validado'
+        estado NOT IN ('validado', 'finalizado')
         OR (marcador_a IS NOT NULL AND marcador_b IS NOT NULL)
       ),
     CONSTRAINT partidos_pase_directo_check
@@ -97,7 +107,32 @@ CREATE TABLE IF NOT EXISTS public.partidos (
         )
       ),
     CONSTRAINT partidos_numero_unico
-      UNIQUE (torneo_id, fase, grupo, numero)
+      UNIQUE (torneo_id, fase, grupo, numero),
+    CONSTRAINT partidos_set1_marcadores_check
+      CHECK (
+        (set1_a IS NULL AND set1_b IS NULL)
+        OR (set1_a IS NOT NULL AND set1_b IS NOT NULL AND set1_a >= 0 AND set1_b >= 0)
+      ),
+    CONSTRAINT partidos_set2_marcadores_check
+      CHECK (
+        (set2_a IS NULL AND set2_b IS NULL)
+        OR (set2_a IS NOT NULL AND set2_b IS NOT NULL AND set2_a >= 0 AND set2_b >= 0)
+      ),
+    CONSTRAINT partidos_set3_marcadores_check
+      CHECK (
+        (set3_a IS NULL AND set3_b IS NULL)
+        OR (set3_a IS NOT NULL AND set3_b IS NOT NULL AND set3_a >= 0 AND set3_b >= 0)
+      ),
+    CONSTRAINT partidos_set4_marcadores_check
+      CHECK (
+        (set4_a IS NULL AND set4_b IS NULL)
+        OR (set4_a IS NOT NULL AND set4_b IS NOT NULL AND set4_a >= 0 AND set4_b >= 0)
+      ),
+    CONSTRAINT partidos_set5_marcadores_check
+      CHECK (
+        (set5_a IS NULL AND set5_b IS NULL)
+        OR (set5_a IS NOT NULL AND set5_b IS NOT NULL AND set5_a >= 0 AND set5_b >= 0)
+      )
 );
 
 -- TABLA: inscripciones.

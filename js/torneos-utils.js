@@ -50,6 +50,32 @@ export const etiquetaCuposDisponibles = (total, inscritos) => {
   return disponibles === 0 ? "Sin cupos" : String(disponibles);
 };
 
+export const esResultadoFinalizado = (partido) =>
+  partido?.estado === "finalizado" || partido?.estado === "validado";
+
+export const esDeportePorSets = (deporte) => {
+  const normalizado = String(deporte || "")
+    .trim()
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return ["voleibol", "voley", "volleyball", "tenis", "tennis"].some((nombre) =>
+    normalizado.includes(nombre)
+  );
+};
+
+export const formatearResultadoPartido = (partido) => {
+  const sets = [1, 2, 3, 4, 5]
+    .map((numero) => [partido[`set${numero}_a`], partido[`set${numero}_b`]])
+    .filter(([marcadorA, marcadorB]) => marcadorA != null && marcadorB != null)
+    .map(([marcadorA, marcadorB]) => `${marcadorA}–${marcadorB}`);
+
+  if (sets.length) {
+    return `Sets: ${sets.join(", ")} · Total: ${partido.marcador_a}–${partido.marcador_b}`;
+  }
+  return `${partido.marcador_a}–${partido.marcador_b}`;
+};
+
 export const calcularPosiciones = (partidos, { permitirPendientes = false } = {}) => {
   const estadisticasPorGrupo = new Map();
   const obtenerEstadistica = (grupo, participante) => {
@@ -81,7 +107,7 @@ export const calcularPosiciones = (partidos, { permitirPendientes = false } = {}
     const marcadorA = Number(partido.marcador_a);
     const marcadorB = Number(partido.marcador_b);
     const resultadoValido =
-      partido.estado === "validado" &&
+      esResultadoFinalizado(partido) &&
       partido.marcador_a !== null &&
       partido.marcador_a !== undefined &&
       partido.marcador_b !== null &&
@@ -93,7 +119,7 @@ export const calcularPosiciones = (partidos, { permitirPendientes = false } = {}
 
     if (!resultadoValido) {
       if (permitirPendientes) return;
-      throw new Error("Todos los partidos de grupos deben tener un resultado validado.");
+      throw new Error("Todos los partidos de grupos deben tener un resultado finalizado.");
     }
 
     equipoA.pj++;

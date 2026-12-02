@@ -3,13 +3,15 @@ import {
   calcularPosiciones,
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
+  esResultadoFinalizado,
+  formatearResultadoPartido,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
 import { agregarPanelNotificaciones } from "./notificaciones.js";
 
 const idTorneo = new URLSearchParams(window.location.search).get("torneo");
 const columnasPartido =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, estado";
+  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
 const fasesEliminatorias = ["eliminatoria", "cuartos", "semifinal", "final"];
 const ordenFases = new Map(fasesEliminatorias.map((fase, indice) => [fase, indice]));
 const nombresFases = {
@@ -21,14 +23,47 @@ const nombresFases = {
 
 const estadoDetalle = document.getElementById("estado-detalle-torneo");
 const detalleTorneo = document.getElementById("detalle-torneo");
-const vistaClasificacion = document.getElementById("vista-clasificacion");
 const estadoClasificacion = document.getElementById("estado-clasificacion");
 const clasificacionVacia = document.getElementById("clasificacion-vacia");
 const contenedorClasificacion = document.getElementById("contenedor-clasificacion");
 const filasClasificacion = document.getElementById("filas-clasificacion");
-const vistaLlaves = document.getElementById("vista-llaves");
 const llavesVacias = document.getElementById("llaves-vacias");
 const bracketTorneo = document.getElementById("bracket-torneo");
+const pestanaGrupos = document.getElementById("pestana-grupos");
+const pestanasDetalle = [...document.querySelectorAll(".detalle-pestana")];
+
+const seleccionarPestana = (pestanaActiva) => {
+  pestanasDetalle.forEach((pestana) => {
+    const seleccionada = pestana === pestanaActiva;
+    pestana.setAttribute("aria-selected", String(seleccionada));
+    pestana.tabIndex = seleccionada ? 0 : -1;
+    document.getElementById(pestana.getAttribute("aria-controls")).hidden = !seleccionada;
+  });
+};
+
+pestanasDetalle.forEach((pestana) => {
+  pestana.addEventListener("click", () => seleccionarPestana(pestana));
+});
+
+document.querySelector('[role="tablist"]').addEventListener("keydown", (evento) => {
+  const teclasMovimiento = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!teclasMovimiento.includes(evento.key)) return;
+  evento.preventDefault();
+
+  const pestanasHabilitadas = pestanasDetalle.filter((pestana) => !pestana.disabled);
+  const indiceActual = pestanasHabilitadas.findIndex((pestana) => pestana === document.activeElement);
+  const desplazamiento = evento.key === "ArrowLeft" ? -1 : 1;
+  const indiceSiguiente =
+    evento.key === "Home"
+      ? 0
+      : evento.key === "End"
+        ? pestanasHabilitadas.length - 1
+        : (indiceActual + desplazamiento + pestanasHabilitadas.length) %
+          pestanasHabilitadas.length;
+  const siguiente = pestanasHabilitadas[indiceSiguiente];
+  siguiente.focus();
+  seleccionarPestana(siguiente);
+});
 
 const mostrarEstado = (mensaje, esError = false) => {
   estadoDetalle.textContent = mensaje;
@@ -64,7 +99,7 @@ const formatearFecha = (fecha) => {
 };
 
 const esResultadoValido = (partido) =>
-  partido.estado === "validado" &&
+  esResultadoFinalizado(partido) &&
   partido.marcador_a !== null &&
   partido.marcador_a !== undefined &&
   partido.marcador_b !== null &&
@@ -111,7 +146,7 @@ const renderizarClasificacion = (partidos) => {
     const reglaPuntos = "Victoria: 3 puntos; empate: 1; derrota: 0. ";
     const estadoResultados = pendientes
       ? `${pendientes} partido${pendientes === 1 ? " está" : "s están"} pendiente${pendientes === 1 ? "" : "s"} de resultado; no suma${pendientes === 1 ? "" : "n"} estadísticas.`
-      : "Todos los resultados disponibles están validados.";
+      : "Todos los resultados disponibles están finalizados.";
     estadoClasificacion.textContent = reglaPuntos + estadoResultados;
   }
 };
@@ -135,24 +170,63 @@ const crearTarjetaPartido = (partido) => {
   const marcadorB = Number(partido.marcador_b);
   const ganadorA = resultadoValido && marcadorA > marcadorB;
   const ganadorB = resultadoValido && marcadorB > marcadorA;
-  const enfrentamiento = document.createElement("div");
-  enfrentamiento.className = "bracket-enfrentamiento";
-  enfrentamiento.append(
-    crearParticipante(partido.participante_a, ganadorA),
-    crearParticipante(partido.participante_b, ganadorB)
-  );
+  tarjeta.append(titulo);
 
   const estado = document.createElement("p");
   estado.className = "bracket-estado";
   if (partido.estado === "pase_directo") {
+    const enfrentamiento = document.createElement("div");
+    enfrentamiento.className = "bracket-enfrentamiento";
+    enfrentamiento.append(
+      crearParticipante(partido.participante_a, true),
+      crearParticipante(partido.participante_b, false)
+    );
+    tarjeta.append(enfrentamiento);
     estado.textContent = "Pase directo a la siguiente ronda";
   } else if (resultadoValido) {
-    estado.textContent = `Resultado: ${marcadorA}–${marcadorB}`;
+    const resultado = document.createElement("p");
+    resultado.className = "bracket-resultado";
+    resultado.setAttribute(
+      "aria-label",
+      `Marcador final: ${partido.participante_a} ${marcadorA} a ${marcadorB} ${partido.participante_b}`
+    );
+    const equipoA = document.createElement("span");
+    equipoA.className = ganadorA
+      ? "bracket-resultado-equipo bracket-ganador"
+      : "bracket-resultado-equipo";
+    equipoA.textContent = partido.participante_a;
+    const puntosA = document.createElement("strong");
+    puntosA.className = ganadorA ? "bracket-resultado-puntos bracket-ganador" : "bracket-resultado-puntos";
+    puntosA.textContent = String(marcadorA);
+    const separador = document.createElement("span");
+    separador.textContent = "-";
+    separador.setAttribute("aria-hidden", "true");
+    const puntosB = document.createElement("strong");
+    puntosB.className = ganadorB ? "bracket-resultado-puntos bracket-ganador" : "bracket-resultado-puntos";
+    puntosB.textContent = String(marcadorB);
+    const equipoB = document.createElement("span");
+    equipoB.className = ganadorB
+      ? "bracket-resultado-equipo bracket-ganador"
+      : "bracket-resultado-equipo";
+    equipoB.textContent = partido.participante_b;
+    resultado.append(equipoA, puntosA, separador, puntosB, equipoB);
+    tarjeta.append(resultado);
+    const detalleResultado = formatearResultadoPartido(partido);
+    estado.textContent = detalleResultado.startsWith("Sets:")
+      ? detalleResultado
+      : "Resultado finalizado";
   } else {
+    const enfrentamiento = document.createElement("div");
+    enfrentamiento.className = "bracket-enfrentamiento";
+    enfrentamiento.append(
+      crearParticipante(partido.participante_a, false),
+      crearParticipante(partido.participante_b, false)
+    );
+    tarjeta.append(enfrentamiento);
     estado.textContent = "Pendiente";
   }
 
-  tarjeta.append(titulo, enfrentamiento, estado);
+  tarjeta.append(estado);
   return tarjeta;
 };
 
@@ -234,8 +308,8 @@ const cargarDetalleTorneo = async () => {
 
   mostrarDatosTorneo(torneo);
   const tipoFormato = obtenerTipoFormato(torneo.formato || "Llaves (Eliminación Directa)");
+  pestanaGrupos.disabled = tipoFormato !== "grupos";
   if (tipoFormato === "grupos") {
-    vistaClasificacion.hidden = false;
     const { data: partidos, error } = await supabaseClient
       .from("partidos")
       .select(columnasPartido)
@@ -245,11 +319,18 @@ const cargarDetalleTorneo = async () => {
       .order("numero", { ascending: true });
     if (error) throw error;
     renderizarClasificacion(partidos || []);
+    const { data: cruces, error: errorCruces } = await supabaseClient
+      .from("partidos")
+      .select(columnasPartido)
+      .eq("torneo_id", torneo.id)
+      .in("fase", fasesEliminatorias)
+      .order("numero", { ascending: true });
+    if (errorCruces) throw errorCruces;
+    renderizarLlaves(cruces || []);
     mostrarEstado("");
     return;
   }
 
-  vistaLlaves.hidden = false;
   const { data: partidos, error } = await supabaseClient
     .from("partidos")
     .select(columnasPartido)
@@ -268,9 +349,17 @@ cargarPanelNotificacionesDeUsuario().catch((error) => {
 async function cargarPanelNotificacionesDeUsuario() {
   const { data: sesion, error } = await supabaseClient.auth.getSession();
   if (error) throw error;
-  if (sesion.session?.user) {
-    agregarPanelNotificaciones(document.getElementById("nav-cuenta"));
-  }
+  const usuario = sesion.session?.user;
+  if (!usuario) return;
+
+  const { data: perfil, error: errorPerfil } = await supabaseClient
+    .from("perfiles")
+    .select("rol")
+    .eq("id", usuario.id)
+    .single();
+  if (errorPerfil) throw errorPerfil;
+
+  agregarPanelNotificaciones(document.getElementById("nav-cuenta"), perfil.rol);
 }
 
 cargarDetalleTorneo().catch((error) => {

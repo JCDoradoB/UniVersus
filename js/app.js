@@ -418,7 +418,7 @@ const actualizarNavegacion = async () => {
   });
 
   navCuenta.replaceChildren(...enlacesCuenta, enlacePerfil, cerrarSesion);
-  agregarPanelNotificaciones(navCuenta);
+  agregarPanelNotificaciones(navCuenta, perfil?.rol);
 };
 
 const cerrarDialogoInscripcion = () => {

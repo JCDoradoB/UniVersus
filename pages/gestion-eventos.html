@@ -57,9 +57,14 @@
         <div class="eventos-encabezado">
           <h2 id="titulo-eventos">Eventos publicados</h2>
           <section id="seccion-crear" hidden>
-            <button id="abrir-formulario" class="btn btn-publicar" type="button">
+            <button
+              id="abrir-formulario"
+              class="btn btn-publicar"
+              type="button"
+              aria-label="Publicar evento"
+              title="Publicar evento"
+            >
               <span aria-hidden="true">+</span>
-              Publicar evento
             </button>
             <dialog id="dialogo-evento" class="modal-evento" aria-labelledby="titulo-formulario">
               <div class="modal-encabezado">
@@ -141,10 +146,7 @@
                     placeholder="https://ejemplo.com/imagen.jpg"
                   />
                 </div>
-                <div class="modal-acciones">
-                  <button class="btn btn-secundario" type="button" id="cancelar-formulario">
-                    Cancelar
-                  </button>
+                <div class="modal-acciones modal-acciones-principal">
                   <button id="guardar-evento" class="btn" type="submit">Publicar evento</button>
                 </div>
               </form>
@@ -237,6 +239,29 @@
         </div>
         <div class="modal-acciones modal-acciones-inscritos">
           <button id="cerrar-modal-inscritos" class="btn btn-secundario" type="button">
+            Cerrar
+          </button>
+        </div>
+      </dialog>
+
+      <dialog
+        id="dialogo-mesa-control"
+        class="modal-evento modal-mesa-control"
+        aria-labelledby="titulo-mesa-control"
+      >
+        <div class="modal-encabezado">
+          <div>
+            <h2 id="titulo-mesa-control">Mesa de control</h2>
+            <p id="deporte-mesa-control" class="subtitulo"></p>
+          </div>
+          <button id="cerrar-mesa-control" class="btn-cerrar" type="button" aria-label="Cerrar">
+            &times;
+          </button>
+        </div>
+        <p id="mensaje-mesa-control" class="mensaje" role="status" aria-live="polite" hidden></p>
+        <div id="lista-partidos-control" class="lista-partidos-control"></div>
+        <div class="modal-acciones modal-acciones-inscritos">
+          <button id="cerrar-modal-mesa-control" class="btn btn-secundario" type="button">
             Cerrar
           </button>
         </div>

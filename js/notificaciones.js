@@ -1,4 +1,5 @@
 import { supabaseClient } from "./supabase.js";
+import { normalizarRol } from "./roles.js";
 
 export const crearNotificacionesParaInscritos = async (eventoId, mensaje) => {
   if (!eventoId || !String(mensaje || "").trim()) {
@@ -34,11 +35,23 @@ export const crearNotificacionesParaInscritos = async (eventoId, mensaje) => {
   return notificaciones.length;
 };
 
-export const agregarPanelNotificaciones = (navegacion) => {
-  if (!navegacion || navegacion.querySelector(".notificaciones")) return;
+export const agregarPanelNotificaciones = (navegacion, rol) => {
+  if (!navegacion) return;
+
+  const ocultarPorRol = ["administrador", "organizador"].includes(normalizarRol(rol));
+  const contenedorExistente = navegacion.querySelector(".notificaciones");
+  if (contenedorExistente) {
+    if (ocultarPorRol) contenedorExistente.style.display = "none";
+    return;
+  }
 
   const contenedor = document.createElement("div");
   contenedor.className = "notificaciones";
+  if (ocultarPorRol) {
+    contenedor.style.display = "none";
+    navegacion.append(contenedor);
+    return;
+  }
 
   const boton = document.createElement("button");
   boton.className = "btn-notificaciones";

@@ -1,7 +1,12 @@
 import { supabaseClient } from "./supabase.js";
 import { puedeGestionarEventos } from "./roles.js";
 import { agregarPanelNotificaciones } from "./notificaciones.js";
-import { calcularPosiciones } from "./torneos-utils.js";
+import {
+  calcularPosiciones,
+  esDeportePorSets,
+  esResultadoFinalizado,
+  formatearResultadoPartido,
+} from "./torneos-utils.js";
 
 const mensajeEvento = document.getElementById("mensaje-sorteo-evento");
 const detalleEvento = document.getElementById("detalle-sorteo-evento");
@@ -23,7 +28,10 @@ const estadoFaseFinal = document.getElementById("estado-fase-final");
 const listaFaseFinal = document.getElementById("lista-fase-final");
 const idEvento = new URLSearchParams(window.location.search).get("evento");
 const columnasPartido =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, estado";
+  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
+const setsVacios = Object.fromEntries(
+  [1, 2, 3, 4, 5].flatMap((numero) => [[`set${numero}_a`, null], [`set${numero}_b`, null]])
+);
 const formatoGrupos = "Fase de Grupos + Eliminación";
 let torneoActual = null;
 let participantes = [];
@@ -265,16 +273,27 @@ const crearPartidoCard = (partido, permiteResultado) => {
   }`;
   tarjeta.append(enfrentamiento);
 
-  if (!permiteResultado || !partido.participante_b) {
+  if (
+    !permiteResultado ||
+    !partido.participante_b ||
+    esDeportePorSets(torneoActual?.deporte)
+  ) {
     const estado = document.createElement("p");
     estado.className = "partido-estado";
     estado.textContent =
       partido.estado === "pase_directo"
         ? "Pase directo"
-        : partido.estado === "validado"
-          ? `Resultado validado: ${partido.marcador_a}–${partido.marcador_b}`
+        : esResultadoFinalizado(partido)
+          ? `Resultado finalizado: ${formatearResultadoPartido(partido)}`
           : "Pendiente";
     tarjeta.append(estado);
+    if (permiteResultado && partido.participante_b && esDeportePorSets(torneoActual?.deporte)) {
+      const enlaceGestion = document.createElement("a");
+      enlaceGestion.className = "btn btn-secundario";
+      enlaceGestion.href = "gestion-eventos.html";
+      enlaceGestion.textContent = "Gestionar sets desde el panel de eventos";
+      tarjeta.append(enlaceGestion);
+    }
     return tarjeta;
   }
 
@@ -324,7 +343,7 @@ const crearPartidoCard = (partido, permiteResultado) => {
   botonGuardar.className = "btn btn-validar-partido";
   botonGuardar.type = "submit";
   botonGuardar.textContent =
-    partido.estado === "validado" ? "Actualizar resultado" : "Validar resultado";
+    esResultadoFinalizado(partido) ? "Actualizar resultado" : "Guardar resultado";
   botonGuardar.disabled = partidosSemifinales.length > 0;
 
   formularioMarcador.append(bloqueA, separador, bloqueB, botonGuardar);
@@ -335,15 +354,16 @@ const crearPartidoCard = (partido, permiteResultado) => {
     const marcadorA = Number(entradaA.value);
     const marcadorB = Number(entradaB.value);
     botonGuardar.disabled = true;
-    mostrarEstadoPartidos("Guardando y validando el resultado...");
+    mostrarEstadoPartidos("Guardando el resultado...");
 
     try {
       const { data, error } = await supabaseClient
         .from("partidos")
         .update({
+          ...setsVacios,
           marcador_a: marcadorA,
           marcador_b: marcadorB,
-          estado: "validado",
+          estado: "finalizado",
         })
         .eq("id", partido.id)
         .select(columnasPartido)
@@ -357,7 +377,7 @@ const crearPartidoCard = (partido, permiteResultado) => {
       );
       renderizarPartidos();
       mostrarEstadoPartidos(
-        `Resultado validado: ${data.participante_a} ${marcadorA}–${marcadorB} ${data.participante_b}.`
+        `Resultado finalizado: ${data.participante_a} ${marcadorA}–${marcadorB} ${data.participante_b}.`
       );
     } catch (error) {
       console.error(error);
@@ -367,10 +387,10 @@ const crearPartidoCard = (partido, permiteResultado) => {
   });
 
   tarjeta.append(formularioMarcador);
-  if (partido.estado === "validado") {
+  if (esResultadoFinalizado(partido)) {
     const estado = document.createElement("p");
     estado.className = "partido-estado";
-    estado.textContent = "Resultado validado";
+    estado.textContent = "Resultado finalizado";
     tarjeta.append(estado);
   }
   return tarjeta;
@@ -446,7 +466,7 @@ const actualizarEstadoFaseFinal = () => {
       partidosGrupos.length > 0 &&
       partidosGrupos.every(
         (partido) =>
-          partido.estado === "validado" &&
+          esResultadoFinalizado(partido) &&
           partido.marcador_a !== null &&
           partido.marcador_a !== undefined &&
           partido.marcador_b !== null &&
@@ -458,12 +478,12 @@ const actualizarEstadoFaseFinal = () => {
     if (todosValidados) {
       renderizarPosiciones(calcularPosiciones(partidosGrupos));
       estadoFaseFinal.textContent =
-        "Todos los resultados están validados. Puedes generar los cruces de semifinal.";
+        "Todos los resultados están finalizados. Puedes generar los cruces de semifinal.";
     } else {
       seccionPosiciones.hidden = true;
       filasPosiciones.replaceChildren();
-      const pendientes = partidosGrupos.filter((partido) => partido.estado !== "validado").length;
-      estadoFaseFinal.textContent = `Valida los ${pendientes} partidos pendientes para calcular las posiciones.`;
+      const pendientes = partidosGrupos.filter((partido) => !esResultadoFinalizado(partido)).length;
+      estadoFaseFinal.textContent = `Finaliza los ${pendientes} partidos pendientes para calcular las posiciones.`;
     }
   }
 };
@@ -537,7 +557,7 @@ const cargarEvento = async () => {
   }
 
   document.getElementById("nav-gestionar-eventos").hidden = false;
-  agregarPanelNotificaciones(document.querySelector(".nav-links"));
+  agregarPanelNotificaciones(document.querySelector(".nav-links"), perfil.rol);
 
   if (!idEvento) {
     mostrarMensaje("No se recibió el ID del evento. Vuelve a Gestión de eventos y selecciona uno.");

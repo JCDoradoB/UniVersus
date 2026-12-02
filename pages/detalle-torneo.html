@@ -29,29 +29,80 @@
       </p>
 
       <article id="detalle-torneo" class="detalle-torneo" hidden>
-        <header class="detalle-torneo-encabezado">
-          <div id="contenedor-imagen-torneo" class="detalle-torneo-imagen" hidden>
-            <img id="imagen-torneo" alt="" />
-          </div>
-          <div class="detalle-torneo-resumen">
-            <p class="detalle-torneo-kicker">Torneo universitario</p>
-            <h1 id="nombre-torneo"></h1>
-            <p id="deporte-torneo" class="detalle-torneo-deporte"></p>
-            <span id="formato-torneo" class="detalle-torneo-formato"></span>
-            <dl class="detalle-torneo-fechas">
-              <div>
-                <dt>Fecha</dt>
-                <dd id="fechas-torneo"></dd>
-              </div>
-              <div>
-                <dt>Estado</dt>
-                <dd id="estado-inscripcion-torneo"></dd>
-              </div>
-            </dl>
-          </div>
-        </header>
+        <div class="detalle-pestanas" role="tablist" aria-label="Secciones del torneo">
+          <button
+            id="pestana-informacion"
+            class="detalle-pestana"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-informacion"
+            tabindex="0"
+          >
+            Información
+          </button>
+          <button
+            id="pestana-grupos"
+            class="detalle-pestana"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="vista-clasificacion"
+            tabindex="-1"
+          >
+            Grupos/Posiciones
+          </button>
+          <button
+            id="pestana-llaves"
+            class="detalle-pestana"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="vista-llaves"
+            tabindex="-1"
+          >
+            Llaves/Eliminatorias
+          </button>
+        </div>
 
-        <section id="vista-clasificacion" class="detalle-torneo-seccion" aria-labelledby="titulo-clasificacion" hidden>
+        <section
+          id="panel-informacion"
+          class="detalle-panel"
+          role="tabpanel"
+          aria-labelledby="pestana-informacion"
+          tabindex="0"
+        >
+          <header class="detalle-torneo-encabezado">
+            <div id="contenedor-imagen-torneo" class="detalle-torneo-imagen" hidden>
+              <img id="imagen-torneo" alt="" />
+            </div>
+            <div class="detalle-torneo-resumen">
+              <p class="detalle-torneo-kicker">Torneo universitario</p>
+              <h1 id="nombre-torneo"></h1>
+              <p id="deporte-torneo" class="detalle-torneo-deporte"></p>
+              <span id="formato-torneo" class="detalle-torneo-formato"></span>
+              <dl class="detalle-torneo-fechas">
+                <div>
+                  <dt>Fecha</dt>
+                  <dd id="fechas-torneo"></dd>
+                </div>
+                <div>
+                  <dt>Estado</dt>
+                  <dd id="estado-inscripcion-torneo"></dd>
+                </div>
+              </dl>
+            </div>
+          </header>
+        </section>
+
+        <section
+          id="vista-clasificacion"
+          class="detalle-torneo-seccion detalle-panel"
+          aria-labelledby="pestana-grupos"
+          role="tabpanel"
+          tabindex="0"
+          hidden
+        >
           <h2 id="titulo-clasificacion">Tabla de clasificación</h2>
           <p id="estado-clasificacion" class="detalle-torneo-ayuda" role="status" aria-live="polite"></p>
           <p id="clasificacion-vacia" class="mensaje" hidden></p>
@@ -74,7 +125,14 @@
           </div>
         </section>
 
-        <section id="vista-llaves" class="detalle-torneo-seccion" aria-labelledby="titulo-llaves" hidden>
+        <section
+          id="vista-llaves"
+          class="detalle-torneo-seccion detalle-panel"
+          aria-labelledby="pestana-llaves"
+          role="tabpanel"
+          tabindex="0"
+          hidden
+        >
           <h2 id="titulo-llaves">Llaves de eliminación</h2>
           <p id="llaves-vacias" class="mensaje" hidden></p>
           <div id="bracket-torneo" class="bracket-torneo" aria-label="Enfrentamientos por fase"></div>

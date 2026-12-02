@@ -19,6 +19,8 @@ const preferenciaContraste = document.getElementById("preferencia-alto-contraste
 const preferenciaDaltonismo = document.getElementById("preferencia-daltonismo");
 const mensajePreferencias = document.getElementById("mensaje-accesibilidad");
 const vistaPreviaTamano = document.getElementById("vista-previa-tamano");
+const vistaPrevia = document.querySelector(".tamano-vista-previa");
+const botonGuardarPreferencias = document.getElementById("guardar-preferencias-accesibilidad");
 const opcionesTamano = [...document.querySelectorAll('input[name="tamano_texto"]')];
 let preferencias = { tamanoTexto: "normal", altoContraste: false, filtroDaltonismo: false };
 
@@ -39,9 +41,14 @@ const aplicarPreferencias = () => {
   document.documentElement.style.fontSize = tamanosTexto[preferencias.tamanoTexto];
   document.body.classList.toggle("modo-alto-contraste", preferencias.altoContraste);
   document.body.classList.toggle("modo-daltonismo", preferencias.filtroDaltonismo);
+};
+
+const actualizarVistaPrevia = () => {
+  const tamanoSeleccionado = opcionesTamano.find((opcion) => opcion.checked);
   if (vistaPreviaTamano) {
-    vistaPreviaTamano.style.fontSize = tamanosTexto[preferencias.tamanoTexto];
+    vistaPreviaTamano.style.fontSize = tamanosTexto[tamanoSeleccionado?.value] || tamanosTexto.normal;
   }
+  vistaPrevia?.classList.toggle("modo-alto-contraste", preferenciaContraste?.checked === true);
 };
 
 const mostrarEstadoPreferencias = (texto, esError = false) => {
@@ -77,12 +84,13 @@ aplicarPreferencias();
 if (preferenciaContraste && preferenciaDaltonismo && opcionesTamano.length) {
   opcionesTamano.forEach((opcion) => {
     opcion.checked = opcion.value === preferencias.tamanoTexto;
-    opcion.addEventListener("change", guardarPreferencias);
+    opcion.addEventListener("change", actualizarVistaPrevia);
   });
   preferenciaContraste.checked = preferencias.altoContraste;
   preferenciaDaltonismo.checked = preferencias.filtroDaltonismo;
-  preferenciaContraste.addEventListener("change", guardarPreferencias);
-  preferenciaDaltonismo.addEventListener("change", guardarPreferencias);
+  preferenciaContraste.addEventListener("change", actualizarVistaPrevia);
+  actualizarVistaPrevia();
+  botonGuardarPreferencias?.addEventListener("click", guardarPreferencias);
 }
 
 const conectarAcordeon = (acordeon, contenido) => {
