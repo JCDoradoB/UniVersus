@@ -15,6 +15,6 @@ Cambios integrados desde la versión mejorada del proyecto:
 
 Pendiente:
 
-1. `Claves-Usuarios.txt` y `pages/seed.html` contienen credenciales de prueba; retirarlas del repositorio y cambiar esas contraseñas antes de publicar.
-2. No existe un flujo para recuperar contraseñas.
+1. `Claves-Usuarios.txt` y `pages/seed.html` quedan excluidos de los próximos commits. Las credenciales de prueba pueden seguir presentes en el historial de Git; cámbialas si aún están activas y considera limpiar el historial antes de publicar.
+2. El flujo de recuperación de contraseña ya está conectado a Supabase. La URL de redirección debe estar permitida en la configuración de autenticación del proyecto y actualizarse para producción.
 3. Conviene probar con lector de pantalla y con usuarios reales; estos cambios se revisaron sobre el código.

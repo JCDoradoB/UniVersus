@@ -280,7 +280,9 @@ const mostrarDatosTorneo = (torneo) => {
 
   if (torneo.imagen_url) {
     imagen.src = torneo.imagen_url;
-    imagen.alt = `Imagen de ${torneo.nombre || "este torneo"}`;
+    imagen.alt = `Fotografía del torneo ${torneo.nombre || "universitario"} de ${
+      torneo.deporte || "deporte"
+    }`;
     imagen.addEventListener("error", () => {
       contenedorImagen.hidden = true;
     }, { once: true });

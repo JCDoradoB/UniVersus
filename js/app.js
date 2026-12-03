@@ -198,7 +198,7 @@ const crearTarjeta = (torneo) => {
         : "Inscripciones cerradas";
     botonInscribirme.disabled = true;
   } else {
-    botonInscribirme.textContent = "Inscribirme";
+    botonInscribirme.textContent = "Inscribirme ahora";
   }
   botonInscribirme.setAttribute("aria-label", `${botonInscribirme.textContent}: ${torneo.nombre || "torneo"}`);
   botonInscribirme.addEventListener("click", () => {
@@ -213,7 +213,7 @@ const crearTarjeta = (torneo) => {
   const enlaceDetalle = document.createElement("a");
   enlaceDetalle.className = "btn btn-secundario btn-detalle-torneo";
   enlaceDetalle.href = `${rutaPagina("detalle-torneo.html")}?${new URLSearchParams({ torneo: torneo.id })}`;
-  enlaceDetalle.textContent = "Ver detalle";
+  enlaceDetalle.textContent = "Ver información";
 
   const acciones = document.createElement("div");
   acciones.className = "acciones-tarjeta-torneo";

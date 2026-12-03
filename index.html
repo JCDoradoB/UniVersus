@@ -3,16 +3,29 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>UniVersus | Torneos universitarios</title>
+    <meta
+      name="description"
+      content="UniVersus reúne las convocatorias de torneos tradicionales y de eSports de la Universidad del Valle. Consulta fechas, cupos e inscríbete en línea."
+    />
+    <meta name="theme-color" content="#0b1714" />
+    <title>UniVersus | Torneos y eSports de la Universidad del Valle</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/redesign.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+
     <header class="site-header">
       <div class="header-inner">
         <p class="logo">
           <a href="index.html">
-            <img src="Imagen/Logo.png" alt="Logo UniVersus" />
+            <img
+              src="Imagen/Logo.png"
+              alt="UniVersus, plataforma de torneos deportivos y de eSports de la Universidad del Valle"
+              width="1792"
+              height="592"
+              decoding="async"
+            />
           </a>
         </p>
         <nav aria-label="Cuenta">
@@ -25,13 +38,78 @@
     </header>
 
     <main id="contenido" tabindex="-1">
-      <section class="hero">
-        <h1>Torneos universitarios</h1>
-        <p>Encuentra torneos de tu universidad, revisa si las inscripciones están abiertas e inscríbete.</p>
+      <section class="hero hero--home" aria-labelledby="titulo-principal">
+        <div class="hero-contenido">
+          <p class="hero-eyebrow">Universidad del Valle · Deporte y eSports</p>
+          <h1 id="titulo-principal">La competencia de la U empieza aquí.</h1>
+          <p class="hero-lead">
+            Encuentra torneos tradicionales y de eSports en un solo lugar. Revisa fechas,
+            cupos y estado de inscripción, y asegura tu lugar sin perderte entre mensajes
+            y formularios.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-hero" href="#torneos">Explorar convocatorias</a>
+            <a class="btn-ghost" href="#como-funciona">Cómo funciona</a>
+          </div>
+          <dl class="hero-datos">
+            <div>
+              <dt>Disciplinas</dt>
+              <dd>Tradicionales y eSports</dd>
+            </div>
+            <div>
+              <dt>Convocatorias</dt>
+              <dd>Fechas y cupos claros</dd>
+            </div>
+            <div>
+              <dt>Inscripción</dt>
+              <dd>100 % en línea</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="hero-arte" aria-hidden="true">
+          <span class="hero-anillo"></span>
+          <div class="hero-escudo"><span>U</span></div>
+          <span class="hero-burbuja hero-burbuja--uno">Torneos tradicionales</span>
+          <span class="hero-burbuja hero-burbuja--dos">eSports</span>
+        </div>
       </section>
 
-      <section aria-labelledby="titulo-torneos">
-        <h2 id="titulo-torneos" class="visually-hidden">Lista de torneos</h2>
+      <section id="como-funciona" aria-labelledby="titulo-como-funciona">
+        <div class="section-heading">
+          <p class="eyebrow">Tres pasos, cero enredos</p>
+          <h2 id="titulo-como-funciona">Así de simple es participar</h2>
+          <p>
+            La plataforma ordena la información clave para que pases de la duda a la cancha.
+          </p>
+        </div>
+        <ol class="pasos">
+          <li class="paso">
+            <span class="paso-numero" aria-hidden="true">01</span>
+            <h3>Encuentra tu convocatoria</h3>
+            <p>Filtra por deporte y revisa fechas, modalidad y cupos disponibles.</p>
+          </li>
+          <li class="paso">
+            <span class="paso-numero" aria-hidden="true">02</span>
+            <h3>Inscríbete con tu cuenta</h3>
+            <p>Ingresa con tu correo institucional y confirma los datos de tu equipo.</p>
+          </li>
+          <li class="paso">
+            <span class="paso-numero" aria-hidden="true">03</span>
+            <h3>Sigue los resultados</h3>
+            <p>Consulta llaves, posiciones y novedades del torneo desde cualquier navegador.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="torneos" aria-labelledby="titulo-torneos">
+        <div class="section-heading">
+          <p class="eyebrow">Convocatorias activas</p>
+          <h2 id="titulo-torneos">Torneos disponibles</h2>
+          <p>
+            Elige tu próximo reto. Cada tarjeta indica el estado de las inscripciones y las
+            fechas del evento.
+          </p>
+        </div>
         <p id="mensaje-vacio" class="mensaje" role="status" hidden>Cargando torneos...</p>
         <p id="mensaje-inscripcion-ok" class="mensaje-ok" role="status" hidden></p>
         <div id="lista-torneos" class="torneos-grid"></div>
@@ -55,11 +133,29 @@
           </div>
           <div class="form-grupo">
             <label for="nombre-capitan">Nombre completo del capitán</label>
-            <input id="nombre-capitan" name="nombre_capitan" type="text" maxlength="150" autocomplete="name" required />
+            <input
+              id="nombre-capitan"
+              name="nombre_capitan"
+              type="text"
+              maxlength="150"
+              autocomplete="name"
+              required
+            />
           </div>
           <div class="form-grupo">
             <label for="codigo-estudiante">Número de estudiante (código universitario)</label>
-            <input id="codigo-estudiante" name="codigo_estudiante" type="text" maxlength="40" required />
+            <input
+              id="codigo-estudiante"
+              name="codigo_estudiante"
+              type="text"
+              maxlength="40"
+              inputmode="numeric"
+              aria-describedby="ayuda-codigo-estudiante"
+              required
+            />
+            <p id="ayuda-codigo-estudiante" class="ayuda">
+              Escríbelo tal como aparece en tu carné de la Universidad del Valle.
+            </p>
           </div>
           <div class="form-grupo">
             <label for="correo-institucional">Correo electrónico institucional</label>
@@ -69,8 +165,12 @@
               type="email"
               maxlength="254"
               autocomplete="email"
+              aria-describedby="ayuda-correo-institucional"
               required
             />
+            <p id="ayuda-correo-institucional" class="ayuda">
+              Usa tu correo @correounivalle.edu.co para que podamos validar tu inscripción.
+            </p>
           </div>
           <div class="modal-acciones">
             <button id="cancelar-inscripcion" class="btn btn-secundario" type="button">
@@ -81,6 +181,28 @@
         </form>
       </dialog>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">UniVersus</p>
+          <p class="footer-texto">
+            Plataforma académica para centralizar las convocatorias deportivas y de eSports
+            de la Universidad del Valle.
+          </p>
+        </div>
+        <nav class="footer-nav" aria-label="Enlaces del pie de página">
+          <a href="pages/torneos.html">Explorar torneos</a>
+          <a href="pages/perfil.html">Mi perfil y accesibilidad</a>
+          <a href="pages/politica-privacidad.html">Privacidad</a>
+          <a href="#contenido">Volver al inicio</a>
+        </nav>
+        <p class="footer-legal">
+          Proyecto de Diseño de Contenido para Interfaces de Usuario · Universidad del Valle ·
+          Cali, Colombia.
+        </p>
+      </div>
+    </footer>
 
     <script type="module" src="js/a11y.js"></script>
     <script src="js/demo.js"></script>

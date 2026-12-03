@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Explora los torneos tradicionales y de eSports de la Universidad del Valle, filtra por deporte y consulta fechas y cupos."
+    />
+    <meta name="theme-color" content="#0b1714" />
     <title>Torneos | UniVersus</title>
     <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/redesign.css" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
@@ -12,7 +18,13 @@
       <div class="header-inner">
         <p class="logo">
           <a href="../index.html">
-            <img src="../Imagen/Logo.png" alt="Logo UniVersus" />
+            <img
+              src="../Imagen/Logo.png"
+              alt="UniVersus, plataforma de torneos deportivos y de eSports de la Universidad del Valle"
+              width="1792"
+              height="592"
+              decoding="async"
+            />
           </a>
         </p>
         <nav aria-label="Cuenta">
@@ -26,15 +38,20 @@
 
     <main id="contenido" tabindex="-1">
       <section class="hero">
-        <h1>Torneos universitarios</h1>
-        <p>Busca eventos deportivos y revisa sus fechas y estado de inscripción.</p>
+        <h1>Explora los torneos</h1>
+        <p>
+          Encuentra convocatorias tradicionales y de eSports de la Universidad del Valle.
+          Filtra por deporte y revisa fechas, modalidad y estado de inscripción.
+        </p>
       </section>
 
       <section aria-labelledby="titulo-filtros">
-        <h2 id="titulo-filtros" class="visually-hidden">Buscar y filtrar torneos</h2>
-        <form id="filtros-torneos" class="barra-filtros">
+        <div class="section-heading">
+          <h2 id="titulo-filtros">Buscar y filtrar</h2>
+        </div>
+        <form id="filtros-torneos" class="barra-filtros" role="search">
           <div class="form-grupo">
-            <label class="visually-hidden" for="buscar-torneo">Buscar torneo por nombre</label>
+            <label for="buscar-torneo">Buscar por nombre</label>
             <input
               id="buscar-torneo"
               type="search"
@@ -43,21 +60,25 @@
             />
           </div>
           <div class="form-grupo">
-            <label class="visually-hidden" for="filtro-deporte">Filtrar por deporte</label>
+            <label for="filtro-deporte">Deporte</label>
             <select id="filtro-deporte">
               <option value="">Todos los deportes</option>
             </select>
           </div>
-          <button class="btn btn-buscar-filtros" type="submit">Buscar</button>
+          <button class="btn btn-buscar-filtros" type="submit">Buscar torneos</button>
         </form>
       </section>
 
       <section aria-labelledby="titulo-listado-torneos">
-        <h2 id="titulo-listado-torneos" class="visually-hidden">Lista de torneos</h2>
+        <div class="section-heading">
+          <p class="eyebrow">Resultados</p>
+          <h2 id="titulo-listado-torneos">Torneos disponibles</h2>
+        </div>
         <p id="mensaje-vacio" class="mensaje" role="status">Cargando torneos...</p>
         <p id="mensaje-inscripcion-ok" class="mensaje-ok" role="status" hidden></p>
         <p id="mensaje-sin-resultados" class="mensaje" role="status" hidden>
-          No hay torneos que coincidan con la búsqueda y el deporte seleccionados.
+          No hay torneos que coincidan con la búsqueda y el deporte seleccionados. Prueba con
+          otro nombre o elige «Todos los deportes».
         </p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
@@ -80,11 +101,29 @@
           </div>
           <div class="form-grupo">
             <label for="nombre-capitan">Nombre completo del capitán</label>
-            <input id="nombre-capitan" name="nombre_capitan" type="text" maxlength="150" autocomplete="name" required />
+            <input
+              id="nombre-capitan"
+              name="nombre_capitan"
+              type="text"
+              maxlength="150"
+              autocomplete="name"
+              required
+            />
           </div>
           <div class="form-grupo">
             <label for="codigo-estudiante">Número de estudiante (código universitario)</label>
-            <input id="codigo-estudiante" name="codigo_estudiante" type="text" maxlength="40" required />
+            <input
+              id="codigo-estudiante"
+              name="codigo_estudiante"
+              type="text"
+              maxlength="40"
+              inputmode="numeric"
+              aria-describedby="ayuda-codigo-estudiante"
+              required
+            />
+            <p id="ayuda-codigo-estudiante" class="ayuda">
+              Escríbelo tal como aparece en tu carné de la Universidad del Valle.
+            </p>
           </div>
           <div class="form-grupo">
             <label for="correo-institucional">Correo electrónico institucional</label>
@@ -94,8 +133,12 @@
               type="email"
               maxlength="254"
               autocomplete="email"
+              aria-describedby="ayuda-correo-institucional"
               required
             />
+            <p id="ayuda-correo-institucional" class="ayuda">
+              Usa tu correo @correounivalle.edu.co para que podamos validar tu inscripción.
+            </p>
           </div>
           <div class="modal-acciones">
             <button id="cancelar-inscripcion" class="btn btn-secundario" type="button">
@@ -106,6 +149,28 @@
         </form>
       </dialog>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">UniVersus</p>
+          <p class="footer-texto">
+            Plataforma académica para centralizar las convocatorias deportivas y de eSports
+            de la Universidad del Valle.
+          </p>
+        </div>
+        <nav class="footer-nav" aria-label="Enlaces del pie de página">
+          <a href="../index.html">Inicio</a>
+          <a href="perfil.html">Mi perfil y accesibilidad</a>
+          <a href="politica-privacidad.html">Privacidad</a>
+          <a href="#contenido">Volver al inicio</a>
+        </nav>
+        <p class="footer-legal">
+          Proyecto de Diseño de Contenido para Interfaces de Usuario · Universidad del Valle ·
+          Cali, Colombia.
+        </p>
+      </div>
+    </footer>
 
     <script type="module" src="../js/a11y.js"></script>
     <script type="module" src="../js/app.js"></script>
