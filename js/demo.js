@@ -135,7 +135,7 @@ if (window.location.protocol === "file:") {
       etiquetaEstado === "Abierto" ? "Inscribirme" : `Inscripciones ${etiquetaEstado.toLowerCase()}`;
     inscribirse.disabled = etiquetaEstado !== "Abierto";
     inscribirse.addEventListener("click", () => {
-      window.location.href = "login.html";
+      window.location.href = "pages/login.html";
     });
 
     tarjeta.append(imagenDeporte, titulo, meta, fechas, estado, inscribirse);

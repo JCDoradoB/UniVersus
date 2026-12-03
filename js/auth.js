@@ -1,5 +1,6 @@
 import { supabaseClient } from "./supabase.js";
 import { puedeGestionarEventos } from "./roles.js";
+import { conectarMedidorPassword } from "./password-meter.js";
 
 const correoValido = (correo) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim());
 
@@ -19,7 +20,6 @@ const limpiarMensajes = (...elementos) => {
   });
 };
 
-// Error junto al campo (texto + aria-invalid + aria-describedby), nunca solo color.
 const marcarCampo = (campo, texto) => {
   const idAviso = `${campo.id}-error`;
   let aviso = document.getElementById(idAviso);
@@ -48,7 +48,6 @@ const marcarCampo = (campo, texto) => {
   campo.setAttribute("aria-describedby", `${campo.dataset.describedby} ${idAviso}`.trim());
 };
 
-// Valida todos los campos a la vez: un resumen arriba, el detalle junto a cada campo y el foco en el primero.
 const revisar = (resumen, reglas) => {
   const fallos = reglas.filter(([, texto]) => texto);
   reglas.forEach(([campo, texto]) => marcarCampo(campo, texto));
@@ -92,41 +91,7 @@ if (formularioRegistro) {
   const campoPassword = formularioRegistro.elements.password;
   const barraPassword = document.getElementById("nivel-password");
   const textoPassword = document.getElementById("nivel-password-texto");
-
-  campoPassword.addEventListener("input", () => {
-    const password = campoPassword.value;
-    const tieneMayuscula = /[A-Z]/.test(password);
-    const tieneMinuscula = /[a-z]/.test(password);
-    const tieneNumero = /\d/.test(password);
-    const tieneSimbolo = /[^A-Za-z0-9]/.test(password);
-    let nivel = 0;
-    let etiqueta = "Usa 8 o más caracteres, con mayúsculas, minúsculas, números y un símbolo.";
-    let clase = "";
-
-    if (password.length > 0 && password.length < 8) {
-      nivel = 1;
-      etiqueta = `Contraseña débil: te faltan ${8 - password.length} caracteres.`;
-      clase = "nivel-debil";
-    } else if (password.length >= 8 && tieneMayuscula && tieneMinuscula && tieneNumero && tieneSimbolo) {
-      nivel = 3;
-      etiqueta = "Contraseña fuerte.";
-      clase = "nivel-fuerte";
-    } else if (password.length >= 8 && /[A-Za-z]/.test(password) && tieneNumero) {
-      nivel = 2;
-      etiqueta = "Contraseña media: para reforzarla, combina mayúsculas, minúsculas y un símbolo.";
-      clase = "nivel-medio";
-    } else if (password.length >= 8) {
-      nivel = 1;
-      etiqueta = "Contraseña débil: añade números y combina mayúsculas y minúsculas.";
-      clase = "nivel-debil";
-    }
-
-    barraPassword.className = `medidor-password-barra ${clase}`.trim();
-    barraPassword.setAttribute("aria-valuenow", String(nivel));
-    barraPassword.setAttribute("aria-valuetext", etiqueta);
-    textoPassword.className = `medidor-password-texto ${clase}`.trim();
-    if (textoPassword.textContent !== etiqueta) textoPassword.textContent = etiqueta; // evita anunciar lo mismo en cada tecla
-  });
+  conectarMedidorPassword(campoPassword, barraPassword, textoPassword);
 }
 
 if (formularioLogin) {
@@ -150,11 +115,19 @@ if (formularioLogin) {
     boton.textContent = "Iniciando sesión…";
 
     try {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({ email: correo, password });
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: correo,
+        password,
+      });
 
       if (error) {
         console.error(error);
         mostrarMensaje(mensajeError, traducirErrorAuth(error.message));
+        return;
+      }
+
+      if (!data.user) {
+        mostrarMensaje(mensajeError, "No pudimos identificar la cuenta. Inténtalo de nuevo.");
         return;
       }
 
@@ -170,7 +143,9 @@ if (formularioLogin) {
         return;
       }
 
-      window.location.href = puedeGestionarEventos(perfil.rol) ? "eventos.html" : "index.html";
+      window.location.href = puedeGestionarEventos(perfil.rol)
+        ? "gestion-eventos.html"
+        : "torneos.html";
     } catch (error) {
       console.error(error);
       mostrarMensaje(mensajeError, "No pudimos iniciar la sesión. Revisa tu conexión a internet e inténtalo de nuevo.");
@@ -186,8 +161,8 @@ if (formularioRegistro) {
   const mensajeOk = document.getElementById("mensaje-ok");
   const campoPrograma = formularioRegistro.elements.programa;
   const errorPrograma = document.getElementById("error-programa");
-  errorPrograma.setAttribute("data-fijo", "");
 
+  errorPrograma.setAttribute("data-fijo", "");
   campoPrograma.addEventListener("change", () => marcarCampo(campoPrograma, null));
 
   formularioRegistro.addEventListener("submit", async (evento) => {
@@ -198,6 +173,7 @@ if (formularioRegistro) {
     const programa = campoPrograma.value;
     const correo = formularioRegistro.email.value.trim();
     const password = formularioRegistro.password.value;
+    const aceptaPrivacidad = formularioRegistro.acepta_privacidad;
 
     const valido = revisar(mensajeError, [
       [formularioRegistro.nombre, nombre ? null : "Escribe tu nombre completo."],
@@ -211,6 +187,12 @@ if (formularioRegistro) {
             ? `La contraseña necesita al menos 8 caracteres; te faltan ${8 - password.length}.`
             : null,
       ],
+      [
+        aceptaPrivacidad,
+        aceptaPrivacidad.checked
+          ? null
+          : "Debes aceptar la política de privacidad para continuar.",
+      ],
     ]);
     if (!valido) return;
 
@@ -223,7 +205,9 @@ if (formularioRegistro) {
       const { data, error } = await supabaseClient.auth.signUp({
         email: correo,
         password,
-        options: { data: { nombre, programa } },
+        options: {
+          data: { nombre, programa },
+        },
       });
 
       if (error) {

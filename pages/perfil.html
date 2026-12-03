@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Consulta tus datos, cambia tu contraseña y ajusta las preferencias de accesibilidad de tu cuenta UniVersus." />
+    <meta name="theme-color" content="#0b1714" />
+    <title>Mi perfil | UniVersus</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/redesign.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="logo">
+          <a href="../index.html">
+            <img
+              src="../Imagen/Logo.png"
+              alt="UniVersus, plataforma de torneos deportivos y de eSports de la Universidad del Valle"
+              width="1792"
+              height="592"
+              decoding="async"
+            />
+          </a>
+        </p>
+        <nav aria-label="Cuenta">
+          <div class="nav-links">
+            <a id="crear-evento-nav" href="gestion-eventos.html" hidden>Gestionar eventos</a>
+            <a href="perfil.html" aria-current="page">Mi perfil</a>
+            <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <section class="hero">
+        <h1>Mi perfil</h1>
+        <p>
+          Consulta tus datos, protege tu cuenta y ajusta la forma en que ves la plataforma.
+        </p>
+      </section>
+
+      <p id="mensaje-perfil" class="mensaje" role="status" hidden></p>
+
+      <section class="perfil-grid" aria-label="Información de la cuenta">
+        <article class="perfil-card perfil-datos-card">
+          <h2>Datos personales</h2>
+          <dl class="perfil-datos">
+            <div>
+              <dt>Nombre</dt>
+              <dd id="perfil-nombre">Cargando...</dd>
+            </div>
+            <div>
+              <dt>Correo</dt>
+              <dd id="perfil-correo">Cargando...</dd>
+            </div>
+            <div>
+              <dt>Programa académico</dt>
+              <dd id="perfil-programa">Cargando...</dd>
+            </div>
+            <div>
+              <dt>Estado de la cuenta</dt>
+              <dd><span id="perfil-estado" class="estado-cuenta">Cargando...</span></dd>
+            </div>
+            <div>
+              <dt>Tipo de cuenta</dt>
+              <dd id="perfil-rol">Cargando...</dd>
+            </div>
+          </dl>
+        </article>
+
+        <div class="perfil-columna-derecha">
+          <article class="perfil-card perfil-seguridad">
+            <details id="acordeon-seguridad" class="acordeon-perfil">
+              <summary aria-controls="opciones-seguridad" aria-expanded="false">
+                <span class="acordeon-titulo">Seguridad</span>
+                <span class="acordeon-flecha" aria-hidden="true">▼</span>
+              </summary>
+              <div id="opciones-seguridad" class="acordeon-contenido">
+                <p class="subtitulo">Cambia tu contraseña para mantener segura tu cuenta.</p>
+                <p id="mensaje-ok-password" class="mensaje-ok" role="status" hidden></p>
+                <button
+                  id="abrir-modal-password"
+                  class="btn"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="modal-password"
+                >
+                  Cambiar mi contraseña
+                </button>
+              </div>
+            </details>
+
+            <dialog
+              id="modal-password"
+              class="modal-evento modal-password"
+              aria-labelledby="titulo-modal-password"
+              aria-describedby="ayuda-modal-password"
+            >
+              <div class="modal-encabezado">
+                <div>
+                  <h2 id="titulo-modal-password">Cambiar contraseña</h2>
+                  <p id="ayuda-modal-password" class="subtitulo">
+                    Ingresa tu contraseña actual y elige una nueva.
+                  </p>
+                </div>
+                <button
+                  id="cerrar-modal-password"
+                  class="btn-cerrar"
+                  type="button"
+                  aria-label="Cerrar ventana"
+                >
+                  &times;
+                </button>
+              </div>
+              <p id="mensaje-error-password" class="mensaje-error" role="alert" hidden></p>
+
+              <form id="form-cambiar-password" novalidate>
+                <div class="form-grupo">
+                  <label for="password-actual">Contraseña actual</label>
+                  <input
+                    id="password-actual"
+                    name="password_actual"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                  />
+                </div>
+                <div class="form-grupo">
+                  <label for="password-nueva">Nueva contraseña</label>
+                  <input
+                    id="password-nueva"
+                    name="password_nueva"
+                    type="password"
+                    autocomplete="new-password"
+                    aria-describedby="nivel-password-texto"
+                    minlength="8"
+                    required
+                  />
+                  <div class="medidor-password">
+                    <div
+                      id="nivel-password"
+                      class="medidor-password-barra"
+                      role="meter"
+                      aria-label="Seguridad de la contraseña"
+                      aria-valuemin="0"
+                      aria-valuemax="3"
+                      aria-valuenow="0"
+                      aria-valuetext="Sin contraseña"
+                    >
+                      <span id="nivel-password-progreso"></span>
+                    </div>
+                    <p id="nivel-password-texto" class="medidor-password-texto" aria-live="polite">
+                      Usa 8 o más caracteres, con mayúsculas, minúsculas, números y un símbolo.
+                    </p>
+                  </div>
+                </div>
+                <div class="form-grupo">
+                  <label for="password-confirmar">Confirmar nueva contraseña</label>
+                  <input
+                    id="password-confirmar"
+                    name="password_confirmar"
+                    type="password"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                  />
+                </div>
+                <div class="modal-acciones modal-acciones-principal">
+                  <button id="guardar-password" class="btn" type="submit">Guardar cambios</button>
+                </div>
+              </form>
+            </dialog>
+          </article>
+
+          <article class="perfil-card perfil-accesibilidad">
+            <details id="acordeon-accesibilidad" class="acordeon-perfil">
+              <summary aria-controls="opciones-accesibilidad" aria-expanded="false">
+                <span class="acordeon-titulo">Accesibilidad</span>
+                <span class="acordeon-flecha" aria-hidden="true">▼</span>
+              </summary>
+              <div id="opciones-accesibilidad" class="acordeon-contenido">
+                <fieldset class="opciones-tamano">
+                  <legend>Tamaño de letra</legend>
+                  <div class="opciones-tamano-pills">
+                    <label class="opcion-tamano">
+                      <input type="radio" name="tamano_texto" value="normal" />
+                      <span>Normal</span>
+                    </label>
+                    <label class="opcion-tamano">
+                      <input type="radio" name="tamano_texto" value="grande" />
+                      <span>Grande</span>
+                    </label>
+                    <label class="opcion-tamano">
+                      <input type="radio" name="tamano_texto" value="muy-grande" />
+                      <span>Muy grande</span>
+                    </label>
+                  </div>
+                  <div class="tamano-vista-previa">
+                    <p class="tamano-vista-previa-titulo">Vista previa</p>
+                    <p id="vista-previa-tamano">
+                      Así se verá el texto en la plataforma.
+                    </p>
+                  </div>
+                </fieldset>
+
+                <div class="accesibilidad-toggles">
+                  <label class="accesibilidad-toggle">
+                    <span class="toggle-descripcion">
+                      <span class="toggle-titulo">Alto contraste</span>
+                      <span id="ayuda-alto-contraste" class="toggle-ayuda">
+                        Resalta el texto y los bordes para mejorar la legibilidad.
+                      </span>
+                    </span>
+                    <input
+                      id="preferencia-alto-contraste"
+                      name="alto_contraste"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="ayuda-alto-contraste"
+                    />
+                    <span class="toggle-visual" aria-hidden="true">
+                      <span></span>
+                    </span>
+                  </label>
+                  <button id="guardar-preferencias-accesibilidad" class="btn" type="button">
+                    Guardar preferencias
+                  </button>
+
+                  <label class="accesibilidad-toggle">
+                    <span class="toggle-descripcion">
+                      <span class="toggle-titulo">Filtro para daltonismo</span>
+                      <span id="ayuda-daltonismo" class="toggle-ayuda">
+                        Usa una paleta de colores más distinguible y refuerza los estados.
+                      </span>
+                    </span>
+                    <input
+                      id="preferencia-daltonismo"
+                      name="filtro_daltonismo"
+                      type="checkbox"
+                      role="switch"
+                      aria-describedby="ayuda-daltonismo"
+                    />
+                    <span class="toggle-visual" aria-hidden="true">
+                      <span></span>
+                    </span>
+                  </label>
+                </div>
+                <p id="mensaje-accesibilidad" class="mensaje" role="status" aria-live="polite" hidden></p>
+              </div>
+            </details>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">UniVersus</p>
+          <p class="footer-texto">
+            Plataforma académica para centralizar las convocatorias deportivas y de eSports
+            de la Universidad del Valle.
+          </p>
+        </div>
+        <nav class="footer-nav" aria-label="Enlaces del pie de página">
+          <a href="../index.html">Inicio</a>
+          <a href="torneos.html">Explorar torneos</a>
+          <a href="gestion-eventos.html">Gestionar eventos</a>
+          <a href="politica-privacidad.html">Privacidad</a>
+          <a href="#contenido">Volver al inicio</a>
+        </nav>
+        <p class="footer-legal">
+          Proyecto de Diseño de Contenido para Interfaces de Usuario · Universidad del Valle ·
+          Cali, Colombia.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/perfil.js"></script>
+  </body>
+</html>
