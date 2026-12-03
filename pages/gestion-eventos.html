@@ -150,14 +150,24 @@
                   <input id="cupos" name="cupos" type="number" min="1" step="1" required />
                 </div>
                 <div class="form-grupo">
-                  <label for="imagen_url">URL de imagen del deporte (opcional)</label>
+                  <label for="imagen-evento">Imagen del evento (opcional)</label>
                   <input
-                    id="imagen_url"
-                    name="imagen_url"
-                    type="url"
-                    maxlength="2048"
-                    placeholder="https://ejemplo.com/imagen.jpg"
+                    id="imagen-evento"
+                    class="campo-imagen-evento"
+                    type="file"
+                    accept="image/png, image/jpeg, image/webp"
+                    aria-describedby="ayuda-imagen-evento"
                   />
+                  <p id="ayuda-imagen-evento" class="ayuda">
+                    Sube una imagen en formato JPG, PNG o WEBP (máximo 2 MB).
+                  </p>
+                  <div
+                    id="previsualizacion-imagen-evento"
+                    class="previsualizacion-imagen-evento"
+                    hidden
+                  >
+                    <img id="vista-previa-imagen-evento" alt="" />
+                  </div>
                 </div>
                 <div class="modal-acciones modal-acciones-principal">
                   <button id="guardar-evento" class="btn" type="submit">Publicar evento</button>

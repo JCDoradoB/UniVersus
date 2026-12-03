@@ -1054,6 +1054,47 @@ textarea {
   font-size: 1rem;
 }
 
+.campo-imagen-evento {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem;
+  border: 2px dashed #8e867b;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--uv-text);
+  font: inherit;
+}
+
+.campo-imagen-evento::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--uv-crimson-600);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.campo-imagen-evento:focus-visible {
+  outline: 3px solid var(--uv-crimson-600);
+  outline-offset: 2px;
+}
+
+.previsualizacion-imagen-evento {
+  margin-top: 0.75rem;
+}
+
+.previsualizacion-imagen-evento img {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--uv-border-soft);
+  border-radius: 10px;
+  object-fit: contain;
+}
+
 input:hover,
 select:hover,
 textarea:hover {

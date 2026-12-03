@@ -145,4 +145,15 @@ CREATE POLICY notificaciones_marcar_propias_leidas
 REVOKE ALL ON FUNCTION public.es_gestor_inscripciones() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.es_gestor_inscripciones() TO authenticated;
 
+-- POLÍTICA: solo organizadores y administradores pueden subir imágenes de torneos.
+DROP POLICY IF EXISTS gestores_subir_imagenes_eventos ON storage.objects;
+CREATE POLICY gestores_subir_imagenes_eventos
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'imagenes-eventos'
+    AND public.es_gestor_inscripciones()
+  );
+
 COMMIT;

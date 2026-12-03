@@ -46,14 +46,26 @@ const listaPartidosControl = document.getElementById("lista-partidos-control");
 const tituloFormulario = document.getElementById("titulo-formulario");
 const botonGuardar = document.getElementById("guardar-evento");
 const botonAbrirFormulario = document.getElementById("abrir-formulario");
+const campoImagenEvento = document.getElementById("imagen-evento");
+const contenedorVistaPreviaImagenEvento = document.getElementById(
+  "previsualizacion-imagen-evento"
+);
+const vistaPreviaImagenEvento = document.getElementById("vista-previa-imagen-evento");
 let puedeGestionarEventos = false;
 let fechasDisponibles = true;
 let eventoEnEdicion = null;
 let modoSoloFechas = false;
+let urlVistaPreviaTemporal = null;
 const conteosInscripciones = new Map();
 const columnasPartidosControl =
   "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
 const numerosSets = [1, 2, 3, 4, 5];
+const tamanoMaximoImagenEvento = 2 * 1024 * 1024;
+const extensionesImagenEvento = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 const normalizarTexto = (texto) =>
   String(texto || "")
@@ -73,6 +85,109 @@ const limpiarMensaje = (elemento) => {
   elemento.hidden = true;
   elemento.classList.remove("visible");
 };
+
+const liberarVistaPreviaTemporal = () => {
+  if (urlVistaPreviaTemporal) {
+    URL.revokeObjectURL(urlVistaPreviaTemporal);
+    urlVistaPreviaTemporal = null;
+  }
+};
+
+const limpiarVistaPreviaImagenEvento = () => {
+  liberarVistaPreviaTemporal();
+  vistaPreviaImagenEvento.removeAttribute("src");
+  vistaPreviaImagenEvento.alt = "";
+  contenedorVistaPreviaImagenEvento.hidden = true;
+};
+
+const mostrarVistaPreviaImagenEvento = (url, textoAlternativo) => {
+  if (!url) {
+    limpiarVistaPreviaImagenEvento();
+    return;
+  }
+
+  vistaPreviaImagenEvento.src = url;
+  vistaPreviaImagenEvento.alt = textoAlternativo;
+  contenedorVistaPreviaImagenEvento.hidden = false;
+};
+
+const prepararImagenEvento = (torneo = null) => {
+  campoImagenEvento.value = "";
+  campoImagenEvento.setCustomValidity("");
+  liberarVistaPreviaTemporal();
+  const urlGuardada = torneo?.imagen_url || torneo?.imagenUrl || "";
+  mostrarVistaPreviaImagenEvento(
+    urlGuardada,
+    urlGuardada ? `Imagen del evento ${torneo.nombre || ""}`.trim() : ""
+  );
+};
+
+const validarArchivoImagenEvento = (archivo) => {
+  if (!archivo) return "";
+  if (!extensionesImagenEvento[archivo.type]) {
+    return "Elige una imagen en formato JPG, PNG o WEBP.";
+  }
+  if (archivo.size > tamanoMaximoImagenEvento) {
+    return "La imagen debe pesar como máximo 2 MB.";
+  }
+  return "";
+};
+
+const subirImagenEvento = async (archivo) => {
+  const extension = extensionesImagenEvento[archivo.type];
+  const ruta = `torneos/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabaseClient.storage
+    .from("imagenes-eventos")
+    .upload(ruta, archivo, {
+      cacheControl: "3600",
+      contentType: archivo.type,
+      upsert: false,
+    });
+
+  if (error) {
+    throw new Error(
+      `No se pudo subir la imagen al bucket "imagenes-eventos". Verifica que la política de Storage permita subir a organizadores y administradores. ${error.message}`
+    );
+  }
+
+  const { data } = supabaseClient.storage.from("imagenes-eventos").getPublicUrl(ruta);
+  if (!data?.publicUrl) {
+    throw new Error("Supabase no devolvió la URL pública de la imagen subida.");
+  }
+
+  return data.publicUrl;
+};
+
+campoImagenEvento.addEventListener("change", (evento) => {
+  const archivo = evento.target.files?.[0];
+  campoImagenEvento.setCustomValidity("");
+
+  if (!archivo) {
+    prepararImagenEvento(eventoEnEdicion);
+    return;
+  }
+
+  const error = validarArchivoImagenEvento(archivo);
+  if (error) {
+    campoImagenEvento.setCustomValidity(error);
+    mostrarMensaje(mensajeError, error);
+    liberarVistaPreviaTemporal();
+    const urlGuardada = eventoEnEdicion?.imagen_url || eventoEnEdicion?.imagenUrl || "";
+    mostrarVistaPreviaImagenEvento(
+      urlGuardada,
+      urlGuardada ? `Imagen del evento ${eventoEnEdicion.nombre || ""}`.trim() : ""
+    );
+    return;
+  }
+
+  limpiarMensaje(mensajeError);
+  liberarVistaPreviaTemporal();
+  urlVistaPreviaTemporal = URL.createObjectURL(archivo);
+  mostrarVistaPreviaImagenEvento(
+    urlVistaPreviaTemporal,
+    `Vista previa de imagen: ${archivo.name}`
+  );
+});
 
 const cancelarEvento = async (torneo, botonCancelar) => {
   const nombreEvento = torneo.nombre || "Evento";
@@ -133,6 +248,7 @@ document.getElementById("abrir-formulario").addEventListener("click", () => {
   configurarCamposSoloFechas(false);
   eventoEnEdicion = null;
   formulario.reset();
+  prepararImagenEvento();
   tituloFormulario.textContent = "Crear un evento";
   botonGuardar.textContent = "Publicar evento";
   dialogoEvento.showModal();
@@ -145,6 +261,7 @@ const cerrarFormulario = () => {
   configurarCamposSoloFechas(false);
   limpiarMensaje(mensajeError);
   formulario.reset();
+  prepararImagenEvento();
   eventoEnEdicion = null;
   tituloFormulario.textContent = "Crear un evento";
   botonGuardar.textContent = "Publicar evento";
@@ -208,7 +325,7 @@ const editarEvento = (torneo, soloFechas = false) => {
   formulario.elements.fecha_inicio.value = torneo.fecha_inicio || "";
   formulario.elements.fecha_fin.value = torneo.fecha_fin || "";
   formulario.elements.cupos.value = torneo.cupos ?? "";
-  formulario.elements.imagen_url.value = torneo.imagen_url || torneo.imagenUrl || "";
+  prepararImagenEvento(torneo);
   limpiarMensaje(mensajeError);
   dialogoEvento.showModal();
   formulario.elements[soloFechas ? "inscripciones_inicio" : "nombre"].focus();
@@ -919,6 +1036,15 @@ formulario.addEventListener("submit", async (evento) => {
   limpiarMensaje(mensajeError);
   limpiarMensaje(mensajeOk);
 
+  const archivoImagen = campoImagenEvento.files?.[0] || null;
+  const errorImagen = validarArchivoImagenEvento(archivoImagen);
+  campoImagenEvento.setCustomValidity(errorImagen);
+  if (errorImagen) {
+    mostrarMensaje(mensajeError, errorImagen);
+    campoImagenEvento.focus();
+    return;
+  }
+
   if (!fechasDisponibles) {
     mostrarMensaje(
       mensajeError,
@@ -950,6 +1076,7 @@ formulario.addEventListener("submit", async (evento) => {
   }
 
   const boton = formulario.querySelector('button[type="submit"]');
+  const textoBotonOriginal = boton.textContent;
   boton.disabled = true;
 
   try {
@@ -974,7 +1101,7 @@ formulario.addEventListener("submit", async (evento) => {
           deporte: String(datos.get("deporte")).trim(),
           modalidad: String(datos.get("modalidad")),
           formato: String(datos.get("formato")),
-          imagen_url: String(datos.get("imagen_url") || "").trim() || null,
+          imagen_url: eventoEnEdicion?.imagen_url || eventoEnEdicion?.imagenUrl || null,
           inscripciones_inicio: inicioInscripciones,
           inscripciones_fin: finInscripciones,
           fecha_inicio: inicioEvento,
@@ -982,6 +1109,12 @@ formulario.addEventListener("submit", async (evento) => {
           cupos,
         };
 
+    if (!modoSoloFechas && archivoImagen) {
+      boton.textContent = "Subiendo imagen...";
+      datosEvento.imagen_url = await subirImagenEvento(archivoImagen);
+    }
+
+    boton.textContent = "Guardando...";
     const resultado = eventoEnEdicion
       ? await supabaseClient
           .from("torneos")
@@ -1025,6 +1158,7 @@ formulario.addEventListener("submit", async (evento) => {
       (String(eventoAplazado.fecha_inicio || "") !== inicioEvento ||
         String(eventoAplazado.fecha_fin || "") !== finEvento);
     formulario.reset();
+    limpiarVistaPreviaImagenEvento();
     dialogoEvento.close();
     eventoEnEdicion = null;
     modoSoloFechas = false;
@@ -1069,6 +1203,7 @@ formulario.addEventListener("submit", async (evento) => {
     );
   } finally {
     boton.disabled = false;
+    if (dialogoEvento.open) boton.textContent = textoBotonOriginal;
   }
 });
 
