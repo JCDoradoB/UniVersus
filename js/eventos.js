@@ -29,10 +29,6 @@ const enlaceGestionarEventos = document.getElementById("nav-gestionar-eventos");
 const saludo = document.getElementById("saludo");
 const contadorUsuarios = document.getElementById("contador-usuarios");
 const textoContadorUsuarios = document.getElementById("texto-contador-usuarios");
-const dialogoUsuarios = document.getElementById("dialogo-usuarios");
-const mensajeUsuarios = document.getElementById("mensaje-usuarios");
-const tablaUsuarios = document.getElementById("tabla-usuarios-contenedor");
-const filasUsuarios = document.getElementById("filas-usuarios");
 const dialogoInscritos = document.getElementById("dialogo-inscritos");
 const tituloInscritos = document.getElementById("titulo-inscritos");
 const mensajeInscritos = document.getElementById("mensaje-inscritos");
@@ -270,10 +266,11 @@ const cerrarFormulario = () => {
 document.getElementById("cerrar-formulario").addEventListener("click", cerrarFormulario);
 document.getElementById("cerrar-inscritos").addEventListener("click", () => dialogoInscritos.close());
 document.getElementById("cerrar-modal-inscritos").addEventListener("click", () => dialogoInscritos.close());
-document.getElementById("cerrar-usuarios").addEventListener("click", () => dialogoUsuarios.close());
-document.getElementById("cerrar-modal-usuarios").addEventListener("click", () => dialogoUsuarios.close());
 document.getElementById("cerrar-mesa-control").addEventListener("click", () => dialogoMesaControl.close());
 document.getElementById("cerrar-modal-mesa-control").addEventListener("click", () => dialogoMesaControl.close());
+contadorUsuarios.addEventListener("click", () => {
+  window.location.assign("admin-usuarios.html");
+});
 dialogoMesaControl.addEventListener("click", (evento) => {
   if (evento.target === dialogoMesaControl) dialogoMesaControl.close();
 });
@@ -281,10 +278,6 @@ dialogoMesaControl.addEventListener("click", (evento) => {
 dialogoInscritos.addEventListener("click", (evento) => {
   if (evento.target === dialogoInscritos) dialogoInscritos.close();
 });
-dialogoUsuarios.addEventListener("click", (evento) => {
-  if (evento.target === dialogoUsuarios) dialogoUsuarios.close();
-});
-
 const formatearFecha = (fecha) => {
   if (!fecha) return "Por definir";
   const fechaLocal = new Date(`${fecha}T00:00:00`);
@@ -336,59 +329,6 @@ const crearCelda = (fila, valor) => {
   celda.textContent = valor || "—";
   fila.append(celda);
 };
-
-const formatearFechaRegistro = (fecha) => {
-  if (!fecha) return "Sin fecha";
-  const fechaLocal = new Date(fecha);
-  if (Number.isNaN(fechaLocal.getTime())) return fecha;
-  return fechaLocal.toLocaleString("es-CO", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-};
-
-const cargarUsuarios = async () => {
-  mensajeUsuarios.textContent = "Cargando usuarios...";
-  mensajeUsuarios.hidden = false;
-  tablaUsuarios.hidden = true;
-  filasUsuarios.replaceChildren();
-  dialogoUsuarios.showModal();
-
-  const { data: usuarios, error } = await supabaseClient.rpc("listar_usuarios_registrados");
-  if (error) {
-    mostrarMensaje(
-      mensajeUsuarios,
-      `No se pudo cargar la lista. Ejecuta la migración de listado de usuarios en Supabase. ${error.message}`
-    );
-    return;
-  }
-
-  if (!usuarios?.length) {
-    mensajeUsuarios.textContent = "Todavía no hay usuarios registrados.";
-    return;
-  }
-
-  const filas = usuarios.map((usuario) => {
-    const fila = document.createElement("tr");
-    [
-      usuario.nombre,
-      usuario.correo,
-      usuario.programa,
-      formatearFechaRegistro(usuario.fecha_registro),
-    ].forEach((valor) => crearCelda(fila, valor));
-    return fila;
-  });
-  filasUsuarios.replaceChildren(...filas);
-  mensajeUsuarios.hidden = true;
-  tablaUsuarios.hidden = false;
-};
-
-contadorUsuarios.addEventListener("click", () => {
-  cargarUsuarios().catch((error) => {
-    mostrarMensaje(mensajeUsuarios, `No se pudo cargar la lista. ${error.message}`);
-    if (!dialogoUsuarios.open) dialogoUsuarios.showModal();
-  });
-});
 
 const mostrarInscritos = async (torneo) => {
   tituloInscritos.textContent = `Inscritos: ${torneo.nombre || "Evento"}`;
@@ -1010,6 +950,7 @@ const iniciar = async () => {
   if (rol === "administrador") {
     contadorUsuarios.hidden = false;
     textoContadorUsuarios.textContent = "Cargando usuarios registrados...";
+    document.getElementById("nav-admin-usuarios").hidden = false;
     const { data: totalUsuarios, error: errorUsuarios } = await supabaseClient.rpc(
       "total_usuarios_registrados"
     );

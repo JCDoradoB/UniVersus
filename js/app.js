@@ -6,7 +6,7 @@ import {
   esTorneoCancelado,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
-import { puedeGestionarEventos } from "./roles.js";
+import { normalizarRol, puedeGestionarEventos } from "./roles.js";
 import { agregarPanelNotificaciones } from "./notificaciones.js";
 
 const rutaPagina = (archivo) =>
@@ -73,12 +73,6 @@ const formatearRangoFechas = (inicio, fin) =>
 const crearImagenDeporte = (torneo) => {
   const contenedor = document.createElement("div");
   contenedor.className = "imagen-torneo";
-
-  const respaldo = document.createElement("div");
-  respaldo.className = "imagen-torneo-respaldo";
-  respaldo.textContent = torneo.deporte || "Deporte";
-  respaldo.setAttribute("aria-hidden", "true");
-  contenedor.append(respaldo);
 
   const imagenUrl = torneo.imagenUrl || torneo.imagen_url;
   if (imagenUrl) {
@@ -391,11 +385,20 @@ const actualizarNavegacion = async () => {
   if (errorPerfil) {
     console.error(errorPerfil);
     mostrarError("No se pudo comprobar tu rol. Se ocultó el acceso a gestión de eventos.");
-  } else if (puedeGestionarEventos(perfil?.rol)) {
-    const enlaceGestionar = document.createElement("a");
-    enlaceGestionar.href = rutaPagina("gestion-eventos.html");
-    enlaceGestionar.textContent = "Gestionar eventos";
-    enlacesCuenta.push(enlaceGestionar);
+  } else {
+    if (puedeGestionarEventos(perfil?.rol)) {
+      const enlaceGestionar = document.createElement("a");
+      enlaceGestionar.href = rutaPagina("gestion-eventos.html");
+      enlaceGestionar.textContent = "Gestionar eventos";
+      enlacesCuenta.push(enlaceGestionar);
+    }
+
+    if (normalizarRol(perfil?.rol) === "administrador") {
+      const enlaceAdministrarUsuarios = document.createElement("a");
+      enlaceAdministrarUsuarios.href = rutaPagina("admin-usuarios.html");
+      enlaceAdministrarUsuarios.textContent = "Administrar usuarios";
+      enlacesCuenta.push(enlaceAdministrarUsuarios);
+    }
   }
 
   const enlacePerfil = document.createElement("a");

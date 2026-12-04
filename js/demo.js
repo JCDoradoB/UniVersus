@@ -60,12 +60,6 @@ if (window.location.protocol === "file:") {
     const contenedor = document.createElement("div");
     contenedor.className = "imagen-torneo";
 
-    const respaldo = document.createElement("div");
-    respaldo.className = "imagen-torneo-respaldo";
-    respaldo.textContent = torneo.deporte || "Deporte";
-    respaldo.setAttribute("aria-hidden", "true");
-    contenedor.append(respaldo);
-
     if (torneo.imagenUrl) {
       const imagen = document.createElement("img");
       imagen.src = torneo.imagenUrl;

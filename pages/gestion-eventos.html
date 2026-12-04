@@ -29,6 +29,9 @@
             <a id="nav-gestionar-eventos" href="gestion-eventos.html" aria-current="page" hidden>
               Gestionar eventos
             </a>
+            <a id="nav-admin-usuarios" href="admin-usuarios.html" hidden>
+              Administrar usuarios
+            </a>
             <a href="perfil.html">Mi perfil</a>
             <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
           </div>
@@ -48,8 +51,6 @@
           id="contador-usuarios"
           class="contador-usuarios"
           type="button"
-          aria-haspopup="dialog"
-          aria-controls="dialogo-usuarios"
           hidden
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
@@ -202,38 +203,6 @@
         </p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
-
-      <dialog id="dialogo-usuarios" class="modal-evento" aria-labelledby="titulo-usuarios">
-        <div class="modal-encabezado">
-          <div>
-            <h2 id="titulo-usuarios">Usuarios registrados</h2>
-            <p class="subtitulo">Listado de cuentas creadas en UniVersus.</p>
-          </div>
-          <button id="cerrar-usuarios" class="btn-cerrar" type="button" aria-label="Cerrar">
-            &times;
-          </button>
-        </div>
-        <p id="mensaje-usuarios" class="mensaje" role="status" hidden></p>
-        <div id="tabla-usuarios-contenedor" class="tabla-inscripciones-contenedor" hidden>
-          <table class="tabla-inscripciones">
-            <caption class="visually-hidden">Usuarios registrados y sus datos académicos</caption>
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Correo</th>
-                <th scope="col">Programa académico</th>
-                <th scope="col">Fecha de registro</th>
-              </tr>
-            </thead>
-            <tbody id="filas-usuarios"></tbody>
-          </table>
-        </div>
-        <div class="modal-acciones modal-acciones-inscritos">
-          <button id="cerrar-modal-usuarios" class="btn btn-secundario" type="button">
-            Cerrar
-          </button>
-        </div>
-      </dialog>
 
       <dialog id="dialogo-inscritos" class="modal-evento" aria-labelledby="titulo-inscritos">
         <div class="modal-encabezado">

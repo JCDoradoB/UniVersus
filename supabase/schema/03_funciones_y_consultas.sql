@@ -159,13 +159,17 @@ END;
 $$;
 
 -- FUNCIÓN: listar_usuarios_registrados.
--- Devuelve nombre, correo, programa y fecha de creación solo para administradores.
+-- Devuelve datos de cuenta solo para administradores.
+DROP FUNCTION IF EXISTS public.listar_usuarios_registrados();
+
 CREATE OR REPLACE FUNCTION public.listar_usuarios_registrados()
 RETURNS TABLE (
+  id uuid,
   nombre text,
   correo text,
   programa text,
-  fecha_registro timestamptz
+  rol text,
+  estado text
 )
 LANGUAGE plpgsql
 STABLE
@@ -185,6 +189,7 @@ BEGIN
 
   RETURN QUERY
   SELECT
+    usuario.id,
     coalesce(
       nullif(btrim(perfil.nombre), ''),
       nullif(btrim(usuario.raw_user_meta_data ->> 'nombre'), ''),
@@ -196,7 +201,12 @@ BEGIN
       nullif(btrim(usuario.raw_user_meta_data ->> 'programa'), ''),
       'Sin especificar'
     ),
-    usuario.created_at
+    coalesce(nullif(btrim(perfil.rol), ''), 'participante'),
+    CASE
+      WHEN usuario.banned_until IS NOT NULL AND usuario.banned_until > now()
+        THEN 'Inactivo'
+      ELSE 'Activo'
+    END
   FROM auth.users AS usuario
   LEFT JOIN public.perfiles AS perfil
     ON perfil.id = usuario.id

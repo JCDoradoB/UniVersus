@@ -27,8 +27,13 @@ GRANT USAGE ON SCHEMA public TO anon, authenticated;
 -- PERMISOS: permite consultar el propio perfil e insertar únicamente el perfil de registro.
 GRANT SELECT, INSERT ON public.perfiles TO authenticated;
 
+-- PERMISOS: las Edge Functions verifican roles y actualizan solo el campo rol
+-- usando service_role después de validar al administrador.
+GRANT SELECT ON public.perfiles TO service_role;
+GRANT UPDATE (rol) ON public.perfiles TO service_role;
+
 -- PERMISOS: impide que una cuenta cliente cambie su rol o elimine perfiles.
-REVOKE UPDATE, DELETE ON public.perfiles FROM authenticated;
+REVOKE UPDATE, DELETE ON public.perfiles FROM anon, authenticated;
 
 -- PERMISOS: permite consultar torneos públicamente y administrarlos a usuarios autenticados
 -- que superen las políticas RLS definidas abajo.
@@ -52,6 +57,7 @@ ALTER TABLE public.inscripciones ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notificaciones ENABLE ROW LEVEL SECURITY;
 
 -- POLÍTICA: cada usuario autenticado puede leer únicamente su propio perfil.
+DROP POLICY IF EXISTS perfiles_update_own ON public.perfiles;
 DROP POLICY IF EXISTS perfiles_ver_propio_perfil ON public.perfiles;
 CREATE POLICY perfiles_ver_propio_perfil
   ON public.perfiles

@@ -333,17 +333,6 @@ main {
   background: #e8eaf6;
 }
 
-.imagen-torneo-respaldo {
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: #334155;
-  color: #ffffff;
-  font-size: 1.15rem;
-  font-weight: 700;
-  text-align: center;
-}
-
 .imagen-torneo img {
   position: absolute;
   inset: 0;
@@ -2013,10 +2002,6 @@ select[aria-invalid="true"] {
 
 .medidor-password-barra {
   outline: 1px solid #757575;
-}
-
-.imagen-torneo-respaldo {
-  background: #263445;
 }
 
 .contador-usuarios:hover,
