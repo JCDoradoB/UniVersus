@@ -21,6 +21,7 @@ const mensajePreferencias = document.getElementById("mensaje-accesibilidad");
 const vistaPreviaTamano = document.getElementById("vista-previa-tamano");
 const vistaPrevia = document.querySelector(".tamano-vista-previa");
 const botonGuardarPreferencias = document.getElementById("guardar-preferencias-accesibilidad");
+const botonRestablecerPreferencias = document.getElementById("restablecer-preferencias-accesibilidad");
 const opcionesTamano = [...document.querySelectorAll('input[name="tamano_texto"]')];
 let preferencias = { tamanoTexto: "normal", altoContraste: false, filtroDaltonismo: false };
 
@@ -49,6 +50,17 @@ const actualizarVistaPrevia = () => {
     vistaPreviaTamano.style.fontSize = tamanosTexto[tamanoSeleccionado?.value] || tamanosTexto.normal;
   }
   vistaPrevia?.classList.toggle("modo-alto-contraste", preferenciaContraste?.checked === true);
+  vistaPrevia?.classList.toggle("modo-daltonismo", preferenciaDaltonismo?.checked === true);
+};
+
+const restablecerVistaPrevia = () => {
+  opcionesTamano.forEach((opcion) => {
+    opcion.checked = opcion.value === "normal";
+  });
+  if (preferenciaContraste) preferenciaContraste.checked = false;
+  if (preferenciaDaltonismo) preferenciaDaltonismo.checked = false;
+  actualizarVistaPrevia();
+  mostrarEstadoPreferencias("Vista previa restablecida. Guarda las preferencias para aplicar los cambios.");
 };
 
 const mostrarEstadoPreferencias = (texto, esError = false) => {
@@ -91,6 +103,7 @@ if (preferenciaContraste && preferenciaDaltonismo && opcionesTamano.length) {
   preferenciaContraste.addEventListener("change", actualizarVistaPrevia);
   actualizarVistaPrevia();
   botonGuardarPreferencias?.addEventListener("click", guardarPreferencias);
+  botonRestablecerPreferencias?.addEventListener("click", restablecerVistaPrevia);
 }
 
 const conectarAcordeon = (acordeon, contenido) => {

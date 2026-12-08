@@ -642,6 +642,14 @@ main {
   box-shadow: none;
 }
 
+.tamano-vista-previa.modo-daltonismo {
+  border: 2px solid #0b5cad;
+}
+
+.tamano-vista-previa.modo-daltonismo .tamano-vista-previa-titulo {
+  color: #0b5cad;
+}
+
 .tamano-vista-previa-titulo {
   margin: 0 0 0.35rem;
   color: var(--color-texto-secundario);

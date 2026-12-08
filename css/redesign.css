@@ -688,6 +688,29 @@ main > article:last-of-type {
   color: var(--uv-ink-950);
 }
 
+.btn-accesibilidad-principal {
+  background: var(--uv-teal-800);
+}
+
+.btn-accesibilidad-principal:hover,
+.btn-accesibilidad-principal:focus-visible {
+  background: var(--uv-teal-700);
+  box-shadow: 0 10px 20px -14px rgba(8, 76, 85, 0.8);
+}
+
+.acciones-accesibilidad {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.acciones-accesibilidad .btn {
+  width: auto;
+  margin: 0;
+}
+
 .btn:disabled,
 .btn[aria-disabled="true"] {
   border: 2px dashed #8e867b;
