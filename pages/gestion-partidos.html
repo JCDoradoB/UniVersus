@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Administra partidos, marcadores y resultados de tus torneos en UniVersus."
+    />
+    <meta name="theme-color" content="#0b1714" />
+    <title>Gestión de partidos | UniVersus</title>
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/redesign.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido principal</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <p class="logo">
+          <a href="../index.html">
+            <img
+              src="../Imagen/Logo.png"
+              alt="UniVersus, plataforma de torneos deportivos y de eSports de la Universidad del Valle"
+              width="1792"
+              height="592"
+              decoding="async"
+            />
+          </a>
+        </p>
+        <nav aria-label="Cuenta">
+          <div id="nav-cuenta" class="nav-links">
+            <a id="nav-gestionar-eventos" href="gestion-eventos.html" hidden>
+              Gestionar eventos
+            </a>
+            <a id="nav-gestion-partidos" href="gestion-partidos.html" aria-current="page" hidden>
+              Gestionar partidos
+            </a>
+            <a id="nav-admin-usuarios" href="admin-usuarios.html" hidden>
+              Administrar usuarios
+            </a>
+            <a href="perfil.html">Mi perfil</a>
+            <button id="cerrar-sesion" class="btn-enlace" type="button">Cerrar sesión</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <section class="hero">
+        <h1>Gestión de partidos</h1>
+        <p id="saludo">Verificando tu cuenta...</p>
+        <p class="ayuda">
+          Inicia la mesa para registrar el partido en vivo o ingresa el resultado cuando ya terminó.
+        </p>
+      </section>
+
+      <section class="seccion-partidos" aria-labelledby="titulo-partidos">
+        <div class="partidos-encabezado">
+          <div>
+            <h2 id="titulo-partidos">Partidos del torneo</h2>
+            <p id="deporte-seleccionado" class="subtitulo"></p>
+          </div>
+          <div class="partidos-encabezado-controles">
+            <div class="partidos-filtro">
+              <label for="selector-torneo">Torneo</label>
+              <select id="selector-torneo">
+                <option value="">Cargando torneos...</option>
+              </select>
+            </div>
+            <button
+              id="boton-reglas-personalizadas"
+              class="btn btn-secundario"
+              type="button"
+              aria-expanded="false"
+              aria-controls="form-reglas-personalizadas"
+              disabled
+            >
+              Reglas personalizadas
+            </button>
+          </div>
+        </div>
+        <form id="form-reglas-personalizadas" class="partido-reglas-form" hidden>
+          <div id="campos-reglas-personalizadas" class="partido-reglas-campos"></div>
+          <p
+            id="estado-reglas-personalizadas"
+            class="mensaje"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+          <button class="btn" type="submit">Guardar reglas del torneo</button>
+        </form>
+        <p id="mensaje-partidos" class="mensaje" role="status" aria-live="polite">
+          Cargando torneos...
+        </p>
+        <div id="lista-partidos" class="partidos-grid"></div>
+      </section>
+
+      <dialog id="dialogo-partido" class="modal-evento modal-gestion-partido" aria-labelledby="titulo-dialogo-partido">
+        <div class="modal-encabezado">
+          <div>
+            <h2 id="titulo-dialogo-partido">Gestionar partido</h2>
+            <p id="subtitulo-dialogo-partido" class="subtitulo"></p>
+          </div>
+          <button id="cerrar-dialogo-partido" class="btn-cerrar" type="button" aria-label="Cerrar">
+            &times;
+          </button>
+        </div>
+        <p id="estado-dialogo-partido" class="mensaje" role="status" aria-live="polite" hidden></p>
+        <div id="contenido-dialogo-partido"></div>
+      </dialog>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">UniVersus</p>
+          <p class="footer-texto">
+            Plataforma académica para centralizar las convocatorias deportivas y de eSports de la
+            Universidad del Valle.
+          </p>
+        </div>
+        <nav class="footer-nav" aria-label="Enlaces del pie de página">
+          <a href="../index.html">Inicio</a>
+          <a href="gestion-eventos.html">Gestionar eventos</a>
+          <a href="torneos.html">Explorar torneos</a>
+          <a href="perfil.html">Mi perfil y accesibilidad</a>
+          <a href="politica-privacidad.html">Privacidad</a>
+          <a href="#contenido">Volver al inicio</a>
+        </nav>
+        <p class="footer-legal">
+          Proyecto de Diseño de Contenido para Interfaces de Usuario · Universidad del Valle ·
+          Cali, Colombia.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="../js/a11y.js"></script>
+    <script type="module" src="../js/gestion-partidos.js"></script>
+  </body>
+</html>

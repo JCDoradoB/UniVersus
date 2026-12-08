@@ -28,11 +28,12 @@ const estadoFaseFinal = document.getElementById("estado-fase-final");
 const listaFaseFinal = document.getElementById("lista-fase-final");
 const idEvento = new URLSearchParams(window.location.search).get("evento");
 const columnasPartido =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
+  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, detalle_sets, estado";
 const setsVacios = Object.fromEntries(
   [1, 2, 3, 4, 5].flatMap((numero) => [[`set${numero}_a`, null], [`set${numero}_b`, null]])
 );
-const formatoGrupos = "Fase de Grupos + Eliminación";
+const formatoLlaves = "Llaves (Eliminación Directa)";
+const minimoParticipantesGrupos = 6;
 let torneoActual = null;
 let participantes = [];
 let partidosGrupos = [];
@@ -600,6 +601,7 @@ const cargarEvento = async () => {
   }
 
   document.getElementById("nav-gestionar-eventos").hidden = false;
+  document.getElementById("nav-gestion-partidos").hidden = false;
   agregarPanelNotificaciones(document.querySelector(".nav-links"), perfil.rol);
 
   if (!idEvento) {
@@ -702,6 +704,32 @@ const iniciarSorteo = async () => {
   nombreB.textContent = "—";
 
   try {
+    let formatoConvertidoALlaves = false;
+    if (esFormatoDeGrupos() && participantes.length < minimoParticipantesGrupos) {
+      const nombreParticipantes =
+        torneoActual.modalidad === "equipos" ? "equipos" : "participantes";
+      const cambiarAEliminacion = window.confirm(
+        `Hay muy pocos ${nombreParticipantes} inscritos (${participantes.length} ${nombreParticipantes}) para una Fase de Grupos. ¿Deseas que el sistema genere directamente las llaves de Eliminación Directa?`
+      );
+
+      if (cambiarAEliminacion) {
+        const { data, error } = await supabaseClient
+          .from("torneos")
+          .update({ formato: formatoLlaves })
+          .eq("id", torneoActual.id)
+          .select("id, formato")
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) throw new Error("No se pudo actualizar el formato del torneo.");
+
+        torneoActual.formato = data.formato;
+        formatoConvertidoALlaves = true;
+        document.getElementById("sorteo-evento-formato").textContent = data.formato;
+        descripcionSorteo.textContent = `${participantes.length} ${nombreParticipantes} inscritos. Se sortearán en llaves de eliminación directa.`;
+      }
+    }
+
     if (esFormatoDeGrupos()) {
       if (participantes.length < 4) {
         throw new Error("Se necesitan al menos 4 participantes para formar dos grupos.");
@@ -723,9 +751,16 @@ const iniciarSorteo = async () => {
     botonSorteo.textContent = "Sorteo realizado";
     estadoSorteo.textContent = "Enfrentamientos de eliminación directa guardados.";
     renderizarPartidos();
+    if (formatoConvertidoALlaves) {
+      window.location.replace(
+        `detalle-torneo.html?torneo=${encodeURIComponent(torneoActual.id)}#vista-llaves`
+      );
+    }
   } catch (error) {
     console.error(error);
-    estadoSorteo.textContent = "No se pudo generar el bracket, revisa los inscritos.";
+    const detalleError = error instanceof Error ? error.message : String(error);
+    estadoSorteo.textContent =
+      `No se pudo generar el bracket, revisa los inscritos. ${detalleError}`;
     botonSorteo.disabled = false;
     botonSorteo.textContent = "Iniciar sorteo";
   }

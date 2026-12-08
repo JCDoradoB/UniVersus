@@ -7,11 +7,12 @@ import {
   formatearResultadoPartido,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
+import { puedeGestionarEventos } from "./roles.js";
 import { agregarPanelNotificaciones } from "./notificaciones.js";
 
 const idTorneo = new URLSearchParams(window.location.search).get("torneo");
 const columnasPartido =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
+  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, detalle_sets, estado";
 const fasesEliminatorias = ["eliminatoria", "cuartos", "semifinal", "final"];
 const ordenFases = new Map(fasesEliminatorias.map((fase, indice) => [fase, indice]));
 const nombresFases = {
@@ -30,6 +31,7 @@ const filasClasificacion = document.getElementById("filas-clasificacion");
 const llavesVacias = document.getElementById("llaves-vacias");
 const bracketTorneo = document.getElementById("bracket-torneo");
 const pestanaGrupos = document.getElementById("pestana-grupos");
+const pestanaLlaves = document.getElementById("pestana-llaves");
 const pestanasDetalle = [...document.querySelectorAll(".detalle-pestana")];
 
 const seleccionarPestana = (pestanaActiva) => {
@@ -311,6 +313,7 @@ const cargarDetalleTorneo = async () => {
   mostrarDatosTorneo(torneo);
   const tipoFormato = obtenerTipoFormato(torneo.formato || "Llaves (Eliminación Directa)");
   pestanaGrupos.disabled = tipoFormato !== "grupos";
+  if (tipoFormato === "llaves") seleccionarPestana(pestanaLlaves);
   if (tipoFormato === "grupos") {
     const { data: partidos, error } = await supabaseClient
       .from("partidos")
@@ -361,6 +364,10 @@ async function cargarPanelNotificacionesDeUsuario() {
     .single();
   if (errorPerfil) throw errorPerfil;
 
+  if (puedeGestionarEventos(perfil.rol)) {
+    document.getElementById("nav-gestionar-eventos").hidden = false;
+    document.getElementById("nav-gestion-partidos").hidden = false;
+  }
   agregarPanelNotificaciones(document.getElementById("nav-cuenta"), perfil.rol);
 }
 

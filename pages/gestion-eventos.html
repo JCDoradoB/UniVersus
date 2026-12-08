@@ -29,6 +29,9 @@
             <a id="nav-gestionar-eventos" href="gestion-eventos.html" aria-current="page" hidden>
               Gestionar eventos
             </a>
+            <a id="nav-gestion-partidos" href="gestion-partidos.html" hidden>
+              Gestionar partidos
+            </a>
             <a id="nav-admin-usuarios" href="admin-usuarios.html" hidden>
               Administrar usuarios
             </a>
@@ -292,28 +295,6 @@
         </div>
       </dialog>
 
-      <dialog
-        id="dialogo-mesa-control"
-        class="modal-evento modal-mesa-control"
-        aria-labelledby="titulo-mesa-control"
-      >
-        <div class="modal-encabezado">
-          <div>
-            <h2 id="titulo-mesa-control">Mesa de control</h2>
-            <p id="deporte-mesa-control" class="subtitulo"></p>
-          </div>
-          <button id="cerrar-mesa-control" class="btn-cerrar" type="button" aria-label="Cerrar">
-            &times;
-          </button>
-        </div>
-        <p id="mensaje-mesa-control" class="mensaje" role="status" aria-live="polite" hidden></p>
-        <div id="lista-partidos-control" class="lista-partidos-control"></div>
-        <div class="modal-acciones modal-acciones-inscritos">
-          <button id="cerrar-modal-mesa-control" class="btn btn-secundario" type="button">
-            Cerrar
-          </button>
-        </div>
-      </dialog>
     </main>
 
     <footer class="site-footer">

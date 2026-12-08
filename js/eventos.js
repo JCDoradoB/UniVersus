@@ -7,10 +7,7 @@ import {
 import {
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
-  esDeportePorSets,
   esTorneoCancelado,
-  esResultadoFinalizado,
-  formatearResultadoPartido,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
 
@@ -26,6 +23,7 @@ const filtroDeporteEvento = document.getElementById("filtro-deporte-evento");
 const formularioFiltrosEventos = document.getElementById("filtros-eventos");
 const mensajeSinResultados = document.getElementById("mensaje-sin-resultados-eventos");
 const enlaceGestionarEventos = document.getElementById("nav-gestionar-eventos");
+const enlaceGestionarPartidos = document.getElementById("nav-gestion-partidos");
 const saludo = document.getElementById("saludo");
 const contadorUsuarios = document.getElementById("contador-usuarios");
 const textoContadorUsuarios = document.getElementById("texto-contador-usuarios");
@@ -34,11 +32,6 @@ const tituloInscritos = document.getElementById("titulo-inscritos");
 const mensajeInscritos = document.getElementById("mensaje-inscritos");
 const filasInscritos = document.getElementById("filas-inscritos");
 const tablaInscritos = document.querySelector("#dialogo-inscritos .tabla-inscripciones-contenedor");
-const dialogoMesaControl = document.getElementById("dialogo-mesa-control");
-const tituloMesaControl = document.getElementById("titulo-mesa-control");
-const deporteMesaControl = document.getElementById("deporte-mesa-control");
-const mensajeMesaControl = document.getElementById("mensaje-mesa-control");
-const listaPartidosControl = document.getElementById("lista-partidos-control");
 const tituloFormulario = document.getElementById("titulo-formulario");
 const botonGuardar = document.getElementById("guardar-evento");
 const botonAbrirFormulario = document.getElementById("abrir-formulario");
@@ -55,9 +48,6 @@ let eventoEnEdicion = null;
 let modoSoloFechas = false;
 let urlVistaPreviaTemporal = null;
 const conteosInscripciones = new Map();
-const columnasPartidosControl =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, estado";
-const numerosSets = [1, 2, 3, 4, 5];
 const tamanoMaximoImagenEvento = 2 * 1024 * 1024;
 const extensionesImagenEvento = {
   "image/jpeg": "jpg",
@@ -331,13 +321,8 @@ const cerrarFormulario = () => {
 document.getElementById("cerrar-formulario").addEventListener("click", cerrarFormulario);
 document.getElementById("cerrar-inscritos").addEventListener("click", () => dialogoInscritos.close());
 document.getElementById("cerrar-modal-inscritos").addEventListener("click", () => dialogoInscritos.close());
-document.getElementById("cerrar-mesa-control").addEventListener("click", () => dialogoMesaControl.close());
-document.getElementById("cerrar-modal-mesa-control").addEventListener("click", () => dialogoMesaControl.close());
 contadorUsuarios.addEventListener("click", () => {
   window.location.assign("admin-usuarios.html");
-});
-dialogoMesaControl.addEventListener("click", (evento) => {
-  if (evento.target === dialogoMesaControl) dialogoMesaControl.close();
 });
 
 dialogoInscritos.addEventListener("click", (evento) => {
@@ -439,288 +424,6 @@ const mostrarInscritos = async (torneo) => {
   tablaInscritos.hidden = false;
 };
 
-const mostrarMensajeMesaControl = (elemento, texto, esError = false) => {
-  elemento.textContent = texto;
-  elemento.className = esError ? "mensaje-error visible" : "mensaje";
-  elemento.hidden = !texto;
-};
-
-const crearCampoMesaControl = (id, nombre, etiqueta, valor, requerido = false) => {
-  const campo = document.createElement("div");
-  campo.className = "mesa-campo";
-  const entrada = document.createElement("input");
-  entrada.id = id;
-  entrada.name = nombre;
-  entrada.type = "number";
-  entrada.min = "0";
-  entrada.step = "1";
-  entrada.required = requerido;
-  entrada.value = valor ?? "";
-  const label = document.createElement("label");
-  label.htmlFor = id;
-  label.textContent = etiqueta;
-  campo.append(label, entrada);
-  return { campo, entrada };
-};
-
-const crearFilaSet = (partido, contenedor, numero, identificador) => {
-  const conjunto = document.createElement("fieldset");
-  conjunto.className = "mesa-set";
-  const leyenda = document.createElement("legend");
-  leyenda.textContent = `Set ${numero}`;
-  const marcadores = document.createElement("div");
-  marcadores.className = "mesa-set-marcadores";
-  const campoA = crearCampoMesaControl(
-    `mesa-${identificador}-set${numero}-a`,
-    `set${numero}_a`,
-    `A · ${partido.participante_a}`,
-    partido[`set${numero}_a`]
-  );
-  const campoB = crearCampoMesaControl(
-    `mesa-${identificador}-set${numero}-b`,
-    `set${numero}_b`,
-    `B · ${partido.participante_b}`,
-    partido[`set${numero}_b`]
-  );
-  marcadores.append(campoA.campo, campoB.campo);
-  conjunto.append(leyenda, marcadores);
-  contenedor.append(conjunto);
-  return { entradaA: campoA.entrada, entradaB: campoB.entrada };
-};
-
-const guardarResultadoPartido = async (
-  partido,
-  torneo,
-  formulario,
-  setsFormulario,
-  botonGuardar,
-  estado
-) => {
-  if (!formulario.reportValidity()) return;
-
-  const resultado = Object.fromEntries(
-    numerosSets.flatMap((numero) => [[`set${numero}_a`, null], [`set${numero}_b`, null]])
-  );
-  if (esDeportePorSets(torneo.deporte)) {
-    let setsVacios = false;
-    let setsA = 0;
-    let setsB = 0;
-    let setsJugados = 0;
-
-    for (const [indice, fila] of setsFormulario.entries()) {
-      const valorA = fila.entradaA.value.trim();
-      const valorB = fila.entradaB.value.trim();
-      if (!valorA && !valorB) {
-        setsVacios = true;
-        continue;
-      }
-      if (!valorA || !valorB) {
-        throw new Error(`Completa ambos marcadores del set ${indice + 1}.`);
-      }
-      if (setsVacios) {
-        throw new Error("Completa los sets en orden, sin dejar sets intermedios vacíos.");
-      }
-
-      const marcadorA = Number(valorA);
-      const marcadorB = Number(valorB);
-      if (!Number.isInteger(marcadorA) || !Number.isInteger(marcadorB)) {
-        throw new Error(`Los marcadores del set ${indice + 1} deben ser números enteros.`);
-      }
-      if (marcadorA === marcadorB) {
-        throw new Error(`El set ${indice + 1} no puede terminar empatado.`);
-      }
-
-      resultado[`set${indice + 1}_a`] = marcadorA;
-      resultado[`set${indice + 1}_b`] = marcadorB;
-      if (marcadorA > marcadorB) setsA++;
-      else setsB++;
-      setsJugados++;
-    }
-
-    if (!setsJugados) throw new Error("Ingresa el marcador de al menos un set.");
-    if (setsA === setsB) {
-      throw new Error("Los sets deben dejar un ganador para poder finalizar el partido.");
-    }
-    resultado.marcador_a = setsA;
-    resultado.marcador_b = setsB;
-  } else {
-    const marcadorA = Number(formulario.elements.namedItem("marcador_a").value);
-    const marcadorB = Number(formulario.elements.namedItem("marcador_b").value);
-    if (!Number.isInteger(marcadorA) || !Number.isInteger(marcadorB)) {
-      throw new Error("Los marcadores deben ser números enteros.");
-    }
-    resultado.marcador_a = marcadorA;
-    resultado.marcador_b = marcadorB;
-  }
-
-  botonGuardar.disabled = true;
-  estado.className = "mensaje";
-  estado.hidden = false;
-  estado.textContent = "Guardando resultado...";
-  try {
-    const { data, error } = await supabaseClient
-      .from("partidos")
-      .update({ ...resultado, estado: "finalizado" })
-      .eq("id", partido.id)
-      .eq("torneo_id", torneo.id)
-      .select(columnasPartidosControl)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) throw new Error("No se pudo confirmar el partido actualizado.");
-    Object.assign(partido, data);
-    estado.textContent = `Resultado finalizado: ${formatearResultadoPartido(data)}.`;
-    botonGuardar.textContent = "Actualizar Resultado";
-  } catch (error) {
-    console.error("No se pudo guardar el resultado del partido.", error);
-    estado.className = "mensaje-error visible";
-    estado.textContent = `No se pudo guardar el resultado: ${error.message}`;
-  } finally {
-    botonGuardar.disabled = false;
-  }
-};
-
-const crearTarjetaMesaControl = (partido, torneo) => {
-  const tarjeta = document.createElement("article");
-  tarjeta.className = "mesa-partido";
-  const titulo = document.createElement("h3");
-  titulo.textContent = `Partido ${partido.numero}${partido.grupo ? ` · Grupo ${partido.grupo}` : ""}`;
-  const enfrentamiento = document.createElement("p");
-  enfrentamiento.className = "mesa-enfrentamiento";
-  enfrentamiento.textContent = `${partido.participante_a} vs ${partido.participante_b || "Pase directo"}`;
-  tarjeta.append(titulo, enfrentamiento);
-
-  const estado = document.createElement("p");
-  estado.className = "mensaje";
-  estado.setAttribute("role", "status");
-  estado.setAttribute("aria-live", "polite");
-  estado.hidden = true;
-
-  if (!partido.participante_b || partido.estado === "pase_directo") {
-    estado.textContent = "Pase directo; no requiere registrar marcador.";
-    tarjeta.append(estado);
-    return tarjeta;
-  }
-
-  const formulario = document.createElement("form");
-  formulario.className = "mesa-formulario";
-  const identificador = String(partido.id).replace(/[^a-zA-Z0-9_-]/g, "");
-  const esPorSets = esDeportePorSets(torneo.deporte);
-  const setsFormulario = [];
-
-  if (esPorSets) {
-    const contenedorSets = document.createElement("div");
-    contenedorSets.className = "mesa-sets";
-    const setsExistentes = numerosSets.filter(
-      (numero) => partido[`set${numero}_a`] != null || partido[`set${numero}_b`] != null
-    );
-    const cantidadInicial = Math.max(3, setsExistentes[setsExistentes.length - 1] || 0);
-    for (let numero = 1; numero <= cantidadInicial; numero++) {
-      setsFormulario.push(crearFilaSet(partido, contenedorSets, numero, identificador));
-    }
-
-    const botonAgregarSet = document.createElement("button");
-    botonAgregarSet.className = "btn btn-secundario mesa-agregar-set";
-    botonAgregarSet.type = "button";
-    botonAgregarSet.textContent = "Agregar set";
-    botonAgregarSet.hidden = cantidadInicial >= numerosSets.length;
-    botonAgregarSet.addEventListener("click", () => {
-      const numero = setsFormulario.length + 1;
-      setsFormulario.push(crearFilaSet(partido, contenedorSets, numero, identificador));
-      botonAgregarSet.hidden = setsFormulario.length >= numerosSets.length;
-    });
-    formulario.append(contenedorSets, botonAgregarSet);
-  } else {
-    const marcadores = document.createElement("div");
-    marcadores.className = "mesa-marcador-final";
-    const campoA = crearCampoMesaControl(
-      `mesa-${identificador}-marcador-a`,
-      "marcador_a",
-      partido.participante_a,
-      partido.marcador_a,
-      true
-    );
-    const campoB = crearCampoMesaControl(
-      `mesa-${identificador}-marcador-b`,
-      "marcador_b",
-      partido.participante_b,
-      partido.marcador_b,
-      true
-    );
-    marcadores.append(campoA.campo, campoB.campo);
-    formulario.append(marcadores);
-  }
-
-  const botonGuardar = document.createElement("button");
-  botonGuardar.className = "btn btn-guardar-resultado";
-  botonGuardar.type = "submit";
-  botonGuardar.textContent =
-    esResultadoFinalizado(partido)
-      ? "Actualizar Resultado"
-      : "Guardar Resultado";
-  formulario.append(botonGuardar, estado);
-  formulario.addEventListener("submit", (evento) => {
-    evento.preventDefault();
-    guardarResultadoPartido(
-      partido,
-      torneo,
-      formulario,
-      setsFormulario,
-      botonGuardar,
-      estado
-    ).catch((error) => {
-      estado.className = "mensaje-error visible";
-      estado.hidden = false;
-      estado.textContent = error.message;
-    });
-  });
-  tarjeta.append(formulario);
-  return tarjeta;
-};
-
-const abrirMesaControl = async (torneo, boton) => {
-  tituloMesaControl.textContent = `Gestionar partidos: ${torneo.nombre || "Evento"}`;
-  deporteMesaControl.textContent = `Deporte: ${torneo.deporte || "Sin especificar"}`;
-  listaPartidosControl.replaceChildren();
-  mostrarMensajeMesaControl(mensajeMesaControl, "Cargando partidos...");
-  dialogoMesaControl.showModal();
-  boton.disabled = true;
-
-  try {
-    const { data, error } = await supabaseClient
-      .from("partidos")
-      .select(columnasPartidosControl)
-      .eq("torneo_id", torneo.id)
-      .order("fase", { ascending: true })
-      .order("grupo", { ascending: true })
-      .order("numero", { ascending: true });
-    if (error) throw error;
-
-    const partidos = data || [];
-    if (!partidos.length) {
-      mostrarMensajeMesaControl(
-        mensajeMesaControl,
-        "Este evento todavía no tiene partidos. Realiza primero el sorteo."
-      );
-      return;
-    }
-
-    mostrarMensajeMesaControl(mensajeMesaControl, "");
-    listaPartidosControl.replaceChildren(
-      ...partidos.map((partido) => crearTarjetaMesaControl(partido, torneo))
-    );
-  } catch (error) {
-    console.error("No se pudieron cargar los partidos para la mesa de control.", error);
-    mostrarMensajeMesaControl(
-      mensajeMesaControl,
-      `No se pudieron cargar los partidos: ${error.message}`,
-      true
-    );
-  } finally {
-    boton.disabled = false;
-  }
-};
-
 const crearTarjeta = (torneo) => {
   const articulo = document.createElement("article");
   articulo.className = "tarjeta-torneo";
@@ -809,18 +512,14 @@ const crearTarjeta = (torneo) => {
       `Realizar sorteo para ${torneo.nombre || "evento"}`
     );
 
-    const botonGestionarPartidos = document.createElement("button");
+    const botonGestionarPartidos = document.createElement("a");
     botonGestionarPartidos.className = "btn btn-gestionar-partidos";
-    botonGestionarPartidos.type = "button";
+    botonGestionarPartidos.href =
+      `gestion-partidos.html?torneo=${encodeURIComponent(torneo.id)}`;
     botonGestionarPartidos.textContent = "Gestionar Partidos";
     botonGestionarPartidos.setAttribute(
       "aria-label",
       `Gestionar partidos de ${torneo.nombre || "evento"}`
-    );
-    botonGestionarPartidos.setAttribute("aria-haspopup", "dialog");
-    botonGestionarPartidos.setAttribute("aria-controls", "dialogo-mesa-control");
-    botonGestionarPartidos.addEventListener("click", () =>
-      abrirMesaControl(torneo, botonGestionarPartidos)
     );
 
     acciones.append(
@@ -881,7 +580,7 @@ const cargarEventos = async () => {
   let { data, error } = await supabaseClient
     .from("torneos")
     .select(
-      "id, nombre, deporte, modalidad, formato, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
+      "id, nombre, deporte, modalidad, formato, reglas_personalizadas, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
     )
     .order("fecha_inicio", { ascending: true });
 
@@ -894,7 +593,9 @@ const cargarEventos = async () => {
   ) {
     const resultadoAnterior = await supabaseClient
       .from("torneos")
-      .select("id, nombre, deporte, modalidad, formato, fecha_inicio, cupos, estado")
+      .select(
+        "id, nombre, deporte, modalidad, formato, reglas_personalizadas, fecha_inicio, cupos, estado"
+      )
       .order("fecha_inicio", { ascending: true });
     data = resultadoAnterior.data;
     error = resultadoAnterior.error;
@@ -1009,6 +710,7 @@ const iniciar = async () => {
   }
 
   enlaceGestionarEventos.hidden = false;
+  enlaceGestionarPartidos.hidden = false;
   agregarPanelNotificaciones(document.getElementById("nav-cuenta"), rol);
   seccionCrear.hidden = false;
 

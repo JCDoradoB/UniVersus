@@ -65,10 +65,29 @@ export const esDeportePorSets = (deporte) => {
 };
 
 export const formatearResultadoPartido = (partido) => {
-  const sets = [1, 2, 3, 4, 5]
-    .map((numero) => [partido[`set${numero}_a`], partido[`set${numero}_b`]])
-    .filter(([marcadorA, marcadorB]) => marcadorA != null && marcadorB != null)
-    .map(([marcadorA, marcadorB]) => `${marcadorA}–${marcadorB}`);
+  const detalles = Array.isArray(partido.detalle_sets) ? partido.detalle_sets : [];
+  const detallePuntuacion = detalles.find((detalle) =>
+    ["mapas", "rondas"].includes(detalle.tipo)
+  );
+  if (detallePuntuacion) {
+    const etiqueta = detallePuntuacion.tipo === "mapas" ? "Mapas" : "Rondas";
+    return `${etiqueta}: ${detallePuntuacion.a}–${detallePuntuacion.b}`;
+  }
+
+  const cuartos = detalles
+    .filter((detalle) => detalle.cuarto != null)
+    .map((detalle) => `${detalle.a}–${detalle.b}`);
+  if (cuartos.length) {
+    return `Cuartos: ${cuartos.join(", ")} · Total: ${partido.marcador_a}–${partido.marcador_b}`;
+  }
+
+  const sets =
+    detalles.length
+      ? detalles.map((detalle) => `${detalle.a}–${detalle.b}`)
+      : [1, 2, 3, 4, 5]
+          .map((numero) => [partido[`set${numero}_a`], partido[`set${numero}_b`]])
+          .filter(([marcadorA, marcadorB]) => marcadorA != null && marcadorB != null)
+          .map(([marcadorA, marcadorB]) => `${marcadorA}–${marcadorB}`);
 
   if (sets.length) {
     return `Sets: ${sets.join(", ")} · Total: ${partido.marcador_a}–${partido.marcador_b}`;

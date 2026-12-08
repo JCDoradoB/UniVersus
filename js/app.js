@@ -384,13 +384,18 @@ const actualizarNavegacion = async () => {
   const enlacesCuenta = [];
   if (errorPerfil) {
     console.error(errorPerfil);
-    mostrarError("No se pudo comprobar tu rol. Se ocultó el acceso a gestión de eventos.");
+    mostrarError("No se pudo comprobar tu rol. Se ocultaron los accesos de gestión.");
   } else {
     if (puedeGestionarEventos(perfil?.rol)) {
       const enlaceGestionar = document.createElement("a");
       enlaceGestionar.href = rutaPagina("gestion-eventos.html");
       enlaceGestionar.textContent = "Gestionar eventos";
       enlacesCuenta.push(enlaceGestionar);
+
+      const enlaceGestionarPartidos = document.createElement("a");
+      enlaceGestionarPartidos.href = rutaPagina("gestion-partidos.html");
+      enlaceGestionarPartidos.textContent = "Gestionar partidos";
+      enlacesCuenta.push(enlaceGestionarPartidos);
     }
 
     if (normalizarRol(perfil?.rol) === "administrador") {

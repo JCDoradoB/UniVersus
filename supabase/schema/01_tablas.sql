@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.torneos (
   cupos integer,
   estado text NOT NULL DEFAULT 'abierto',
   imagen_url text,
+  reglas_personalizadas jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT torneos_modalidad_check
     CHECK (modalidad IN ('individual', 'equipos')),
@@ -67,6 +68,8 @@ CREATE TABLE IF NOT EXISTS public.partidos (
     numero integer NOT NULL CHECK (numero > 0),
     participante_a text NOT NULL,
     participante_b text,
+    cancha text,
+    hora time,
     marcador_a integer,
     marcador_b integer,
     set1_a integer,
@@ -79,8 +82,9 @@ CREATE TABLE IF NOT EXISTS public.partidos (
     set4_b integer,
     set5_a integer,
     set5_b integer,
+    detalle_sets jsonb NOT NULL DEFAULT '[]'::jsonb,
     estado text NOT NULL DEFAULT 'programado'
-      CHECK (estado IN ('programado', 'validado', 'finalizado', 'pase_directo')),
+      CHECK (estado IN ('programado', 'en_juego', 'validado', 'finalizado', 'pase_directo')),
     created_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT partidos_marcadores_check
       CHECK (

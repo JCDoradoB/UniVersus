@@ -16,6 +16,7 @@ const botonGuardar = document.getElementById("guardar-password");
 const modalPassword = document.getElementById("modal-password");
 const botonCerrarModal = document.getElementById("cerrar-modal-password");
 const enlaceCrearEvento = document.getElementById("crear-evento-nav");
+const enlaceGestionarPartidos = document.getElementById("gestionar-partidos-nav");
 let cambioPasswordEnCurso = false;
 
 const restablecerBotonGuardar = () => {
@@ -94,6 +95,7 @@ const cargarPerfil = async () => {
   if (error) throw error;
 
   enlaceCrearEvento.hidden = !puedeGestionarEventos(perfil.rol);
+  enlaceGestionarPartidos.hidden = !puedeGestionarEventos(perfil.rol);
   agregarPanelNotificaciones(document.querySelector(".nav-links"), perfil.rol);
   elementoNombre.textContent = perfil.nombre || "Sin nombre";
   elementoCorreo.textContent = usuario.email || "Sin correo";
