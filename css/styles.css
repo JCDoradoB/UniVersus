@@ -848,6 +848,11 @@ select {
   padding-right: 3.25rem;
 }
 
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 .btn-toggle-password {
   position: absolute;
   top: 50%;

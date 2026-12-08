@@ -87,11 +87,12 @@ const obtenerIndiceAleatorio = (maximo) => {
 
   const limite = Math.floor(0x100000000 / maximo) * maximo;
   const valor = new Uint32Array(1);
-  do {
+  for (let intento = 0; intento < 64; intento++) {
     window.crypto.getRandomValues(valor);
-  } while (valor[0] >= limite);
+    if (valor[0] < limite) return valor[0] % maximo;
+  }
 
-  return valor[0] % maximo;
+  throw new Error("No se pudo obtener un número aleatorio.");
 };
 
 const mezclarFisherYates = (elementos) => {
@@ -104,6 +105,44 @@ const mezclarFisherYates = (elementos) => {
   }
 
   return elementos;
+};
+
+const generarBracketAleatorio = (torneoId, competidores) => {
+  if (!Array.isArray(competidores) || competidores.length === 0) {
+    throw new Error("No hay participantes inscritos.");
+  }
+
+  const mezclados = mezclarFisherYates([...competidores]);
+  const participanteConPase =
+    mezclados.length % 2 === 1 ? mezclados.pop() : null;
+  const partidos = [];
+  let numero = 1;
+
+  for (let indice = 0; indice < mezclados.length; indice += 2) {
+    partidos.push({
+      torneo_id: torneoId,
+      fase: "eliminatoria",
+      grupo: "",
+      numero: numero++,
+      participante_a: mezclados[indice],
+      participante_b: mezclados[indice + 1],
+      estado: "programado",
+    });
+  }
+
+  if (participanteConPase !== null) {
+    partidos.push({
+      torneo_id: torneoId,
+      fase: "eliminatoria",
+      grupo: "",
+      numero,
+      participante_a: participanteConPase,
+      participante_b: null,
+      estado: "pase_directo",
+    });
+  }
+
+  return partidos;
 };
 
 const animarNombre = (elemento, nombreFinal, indiceInicial) =>
@@ -516,13 +555,10 @@ const presentarResultadosSorteo = async (partidos, fase) => {
     return;
   }
 
-  for (let indice = 0; indice < partidos.length; indice++) {
-    const partido = partidos[indice];
+  let primerEnfrentamiento;
+  partidos.forEach((partido) => {
     if (partido.participante_b) {
-      await Promise.all([
-        animarNombre(nombreA, partido.participante_a, indice * 2),
-        animarNombre(nombreB, partido.participante_b, indice * 2 + 1),
-      ]);
+      if (!primerEnfrentamiento) primerEnfrentamiento = partido;
       agregarResultado(
         `Enfrentamiento ${partido.numero}: ${partido.participante_a} vs ${partido.participante_b}`
       );
@@ -531,6 +567,13 @@ const presentarResultadosSorteo = async (partidos, fase) => {
       nombreB.textContent = "Pase directo";
       agregarResultado(`Pase directo para ${partido.participante_a}`);
     }
+  });
+
+  if (primerEnfrentamiento) {
+    await Promise.all([
+      animarNombre(nombreA, primerEnfrentamiento.participante_a, 0),
+      animarNombre(nombreB, primerEnfrentamiento.participante_b, 1),
+    ]);
   }
 };
 
@@ -674,33 +717,7 @@ const iniciarSorteo = async () => {
       return;
     }
 
-    const mezclados = mezclarFisherYates([...participantes]);
-    const filas = [];
-    let numero = 1;
-    while (mezclados.length > 1) {
-      const participanteA = mezclados.shift();
-      const participanteB = mezclados.shift();
-      filas.push({
-        torneo_id: torneoActual.id,
-        fase: "eliminatoria",
-        grupo: "",
-        numero: numero++,
-        participante_a: participanteA,
-        participante_b: participanteB,
-        estado: "programado",
-      });
-    }
-    if (mezclados.length === 1) {
-      filas.push({
-        torneo_id: torneoActual.id,
-        fase: "eliminatoria",
-        grupo: "",
-        numero,
-        participante_a: mezclados[0],
-        participante_b: null,
-        estado: "pase_directo",
-      });
-    }
+    const filas = generarBracketAleatorio(torneoActual.id, participantes);
     partidosEliminatoria = await insertarPartidos(filas);
     await presentarResultadosSorteo(partidosEliminatoria, "eliminatoria");
     botonSorteo.textContent = "Sorteo realizado";
@@ -708,7 +725,7 @@ const iniciarSorteo = async () => {
     renderizarPartidos();
   } catch (error) {
     console.error(error);
-    estadoSorteo.textContent = `No se pudo guardar el sorteo: ${error.message}`;
+    estadoSorteo.textContent = "No se pudo generar el bracket, revisa los inscritos.";
     botonSorteo.disabled = false;
     botonSorteo.textContent = "Iniciar sorteo";
   }
