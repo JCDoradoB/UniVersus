@@ -99,7 +99,63 @@
                 </div>
                 <div class="form-grupo">
                   <label for="deporte">Deporte</label>
-                  <input id="deporte" name="deporte" type="text" maxlength="80" required />
+                  <select
+                    id="deporte"
+                    name="deporte"
+                    aria-describedby="ayuda-modalidad"
+                    required
+                  >
+                    <option value="" disabled selected>
+                      Selecciona el deporte o videojuego
+                    </option>
+                    <optgroup label="Deportes Tradicionales">
+                      <option value="Fútbol (11)">Fútbol (11)</option>
+                      <option value="Fútbol Sala">Fútbol Sala (Microfútbol)</option>
+                      <option value="Fútbol 7 / 8">Fútbol 7 / Fútbol 8</option>
+                      <option value="Baloncesto">Baloncesto (5x5 y 3x3)</option>
+                      <option value="Voleibol">Voleibol</option>
+                      <option value="Tenis de Mesa">Tenis de Mesa</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — Shooters (FPS)">
+                      <option value="Valorant">Valorant</option>
+                      <option value="CS2">Counter-Strike 2 (CS2)</option>
+                      <option value="COD Mobile">Call of Duty: Mobile</option>
+                      <option value="Warzone">Call of Duty: Warzone</option>
+                      <option value="Fortnite">Fortnite</option>
+                      <option value="Free Fire">Free Fire</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — MOBA">
+                      <option value="LoL">League of Legends (LoL)</option>
+                      <option value="Dota 2">Dota 2</option>
+                      <option value="Mobile Legends">Mobile Legends: Bang Bang</option>
+                      <option value="Pokemon UNITE">Pokémon UNITE</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — Deportes Virtuales">
+                      <option value="EA Sports FC">EA Sports FC (FIFA)</option>
+                      <option value="eFootball">eFootball (PES)</option>
+                      <option value="Rocket League">Rocket League</option>
+                      <option value="NBA 2K">NBA 2K</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — Juegos de Pelea">
+                      <option value="Smash Bros">Super Smash Bros. Ultimate</option>
+                      <option value="Street Fighter 6">Street Fighter 6</option>
+                      <option value="Tekken 8">Tekken 8</option>
+                      <option value="Mortal Kombat 1">Mortal Kombat 1</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — Estrategia y Cartas">
+                      <option value="Clash Royale">Clash Royale</option>
+                      <option value="TFT">Teamfight Tactics (TFT)</option>
+                      <option value="Hearthstone">Hearthstone</option>
+                    </optgroup>
+                    <optgroup label="E-Sports — Otros / Recreativos">
+                      <option value="Mario Kart 8">Mario Kart 8 Deluxe</option>
+                      <option value="Fall Guys">Fall Guys</option>
+                      <option value="Otro">Otro videojuego (especificar en reglas)</option>
+                    </optgroup>
+                  </select>
+                  <p id="ayuda-modalidad" class="ayuda" aria-live="polite">
+                    La sugerencia de modalidad se muestra para los E-Sports.
+                  </p>
                 </div>
                 <div class="form-grupo">
                   <label for="modalidad">Modalidad</label>

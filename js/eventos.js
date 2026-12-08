@@ -42,6 +42,8 @@ const listaPartidosControl = document.getElementById("lista-partidos-control");
 const tituloFormulario = document.getElementById("titulo-formulario");
 const botonGuardar = document.getElementById("guardar-evento");
 const botonAbrirFormulario = document.getElementById("abrir-formulario");
+const campoDeporte = document.getElementById("deporte");
+const ayudaModalidad = document.getElementById("ayuda-modalidad");
 const campoImagenEvento = document.getElementById("imagen-evento");
 const contenedorVistaPreviaImagenEvento = document.getElementById(
   "previsualizacion-imagen-evento"
@@ -62,6 +64,31 @@ const extensionesImagenEvento = {
   "image/png": "png",
   "image/webp": "webp",
 };
+const sugerenciasModalidadEsports = new Map([
+  ["Valorant", "equipos"],
+  ["CS2", "equipos"],
+  ["COD Mobile", "equipos"],
+  ["Warzone", "equipos"],
+  ["Fortnite", "equipos"],
+  ["Free Fire", "equipos"],
+  ["LoL", "equipos"],
+  ["Dota 2", "equipos"],
+  ["Mobile Legends", "equipos"],
+  ["Pokemon UNITE", "equipos"],
+  ["Rocket League", "equipos"],
+  ["EA Sports FC", "individual"],
+  ["eFootball", "individual"],
+  ["NBA 2K", "individual"],
+  ["Smash Bros", "individual"],
+  ["Street Fighter 6", "individual"],
+  ["Tekken 8", "individual"],
+  ["Mortal Kombat 1", "individual"],
+  ["Clash Royale", "individual"],
+  ["TFT", "individual"],
+  ["Hearthstone", "individual"],
+  ["Mario Kart 8", "individual"],
+  ["Fall Guys", "individual"],
+]);
 
 const normalizarTexto = (texto) =>
   String(texto || "")
@@ -69,6 +96,40 @@ const normalizarTexto = (texto) =>
     .toLocaleLowerCase("es")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+
+const actualizarAyudaModalidad = () => {
+  const modalidadSugerida = sugerenciasModalidadEsports.get(campoDeporte.value);
+  if (!modalidadSugerida) {
+    ayudaModalidad.textContent = "La sugerencia de modalidad se muestra para los E-Sports.";
+    return;
+  }
+
+  const etiquetaModalidad = modalidadSugerida === "equipos" ? "Por equipos" : "Individual";
+  const etiquetaDeporte = campoDeporte.selectedOptions[0]?.textContent || campoDeporte.value;
+  ayudaModalidad.textContent =
+    `Sugerencia para ${etiquetaDeporte}: ${etiquetaModalidad}. Puedes cambiarla manualmente.`;
+};
+
+const limpiarDeporteLegado = () => {
+  campoDeporte.querySelector('option[data-deporte-legado="true"]')?.remove();
+};
+
+const seleccionarDeporte = (deporte) => {
+  limpiarDeporteLegado();
+  const valor = String(deporte || "");
+  const existeEnCatalogo = [...campoDeporte.options].some((opcion) => opcion.value === valor);
+
+  if (valor && !existeEnCatalogo) {
+    const opcionLegada = document.createElement("option");
+    opcionLegada.value = valor;
+    opcionLegada.textContent = `${valor} (deporte actual fuera del catálogo)`;
+    opcionLegada.dataset.deporteLegado = "true";
+    campoDeporte.append(opcionLegada);
+  }
+
+  campoDeporte.value = valor;
+  actualizarAyudaModalidad();
+};
 
 const mostrarMensaje = (elemento, texto) => {
   elemento.textContent = texto;
@@ -243,7 +304,9 @@ document.getElementById("abrir-formulario").addEventListener("click", () => {
   modoSoloFechas = false;
   configurarCamposSoloFechas(false);
   eventoEnEdicion = null;
+  limpiarDeporteLegado();
   formulario.reset();
+  actualizarAyudaModalidad();
   prepararImagenEvento();
   tituloFormulario.textContent = "Crear un evento";
   botonGuardar.textContent = "Publicar evento";
@@ -256,7 +319,9 @@ const cerrarFormulario = () => {
   modoSoloFechas = false;
   configurarCamposSoloFechas(false);
   limpiarMensaje(mensajeError);
+  limpiarDeporteLegado();
   formulario.reset();
+  actualizarAyudaModalidad();
   prepararImagenEvento();
   eventoEnEdicion = null;
   tituloFormulario.textContent = "Crear un evento";
@@ -310,7 +375,7 @@ const editarEvento = (torneo, soloFechas = false) => {
   tituloFormulario.textContent = soloFechas ? "Aplazar evento" : "Editar evento";
   botonGuardar.textContent = soloFechas ? "Guardar nuevas fechas" : "Guardar cambios";
   formulario.elements.nombre.value = torneo.nombre || "";
-  formulario.elements.deporte.value = torneo.deporte || "";
+  seleccionarDeporte(torneo.deporte || "");
   formulario.elements.modalidad.value = torneo.modalidad || "individual";
   formulario.elements.formato.value = torneo.formato || "";
   formulario.elements.inscripciones_inicio.value = torneo.inscripciones_inicio || "";
@@ -967,6 +1032,7 @@ const iniciar = async () => {
 
 buscarEvento.addEventListener("input", aplicarFiltrosEventos);
 filtroDeporteEvento.addEventListener("change", aplicarFiltrosEventos);
+campoDeporte.addEventListener("change", actualizarAyudaModalidad);
 formularioFiltrosEventos.addEventListener("submit", (evento) => {
   evento.preventDefault();
   aplicarFiltrosEventos();
@@ -1098,7 +1164,9 @@ formulario.addEventListener("submit", async (evento) => {
       eventoAplazado &&
       (String(eventoAplazado.fecha_inicio || "") !== inicioEvento ||
         String(eventoAplazado.fecha_fin || "") !== finEvento);
+    limpiarDeporteLegado();
     formulario.reset();
+    actualizarAyudaModalidad();
     limpiarVistaPreviaImagenEvento();
     dialogoEvento.close();
     eventoEnEdicion = null;
