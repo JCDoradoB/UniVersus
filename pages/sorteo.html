@@ -73,6 +73,13 @@
                 <p id="sorteo-descripcion" class="sorteo-descripcion">
                   Cargando participantes inscritos...
                 </p>
+                <div id="control-cantidad-grupos" class="form-grupo" hidden>
+                  <label for="cantidad-grupos">Cantidad de grupos</label>
+                  <select id="cantidad-grupos">
+                    <option value="2">2 grupos (A y B)</option>
+                    <option value="4">4 grupos (A, B, C y D)</option>
+                  </select>
+                </div>
               </div>
             </div>
 
@@ -142,7 +149,7 @@
               <div id="controles-fase-final" class="controles-fase-final" hidden>
                 <p id="estado-fase-final" class="sorteo-estado" role="status" aria-live="polite"></p>
                 <button id="generar-fase-final" class="btn" type="button" disabled>
-                  Generar Fase Final
+                  Generar Cruces de Fase Final
                 </button>
                 <ol id="lista-fase-final" class="sorteo-lista" hidden></ol>
               </div>

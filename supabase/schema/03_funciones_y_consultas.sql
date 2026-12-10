@@ -1,6 +1,6 @@
 -- UniVersus: funciones RPC para inscripciones y datos agregados.
 -- Ejecuta este archivo después de 01_tablas.sql y 02_politicas_seguridad.sql.
--- Cada función SECURITY DEFINER fija un search_path vacío y valida el acceso necesario.
+-- Las funciones fijan su search_path y aplican los permisos necesarios.
 
 BEGIN;
 
@@ -214,6 +214,26 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.reiniciar_sorteo_torneo(p_torneo_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.partidos
+  WHERE torneo_id = p_torneo_id;
+
+  UPDATE public.torneos
+  SET estado_sorteo = 'borrador'
+  WHERE id = p_torneo_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No se encontró el torneo o no tienes permiso para reiniciarlo.';
+  END IF;
+END;
+$$;
+
 -- PERMISOS: la inscripción solo se ejecuta por usuarios autenticados.
 REVOKE ALL ON FUNCTION public.registrar_inscripcion(uuid, text, text, text, text)
   FROM PUBLIC, anon;
@@ -236,6 +256,11 @@ GRANT EXECUTE ON FUNCTION public.total_usuarios_registrados()
 REVOKE ALL ON FUNCTION public.listar_usuarios_registrados()
   FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.listar_usuarios_registrados()
+  TO authenticated;
+
+REVOKE ALL ON FUNCTION public.reiniciar_sorteo_torneo(uuid)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reiniciar_sorteo_torneo(uuid)
   TO authenticated;
 
 -- ACTUALIZACIÓN: solicita a PostgREST recargar las funciones y el esquema expuesto.

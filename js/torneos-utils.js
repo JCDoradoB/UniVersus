@@ -53,6 +53,22 @@ export const etiquetaCuposDisponibles = (total, inscritos) => {
 export const esResultadoFinalizado = (partido) =>
   partido?.estado === "finalizado" || partido?.estado === "validado";
 
+export const todosLosPartidosFinalizados = (partidos) =>
+  Array.isArray(partidos) &&
+  partidos.length > 0 &&
+  partidos.every(
+    (partido) =>
+      esResultadoFinalizado(partido) &&
+      partido.marcador_a !== null &&
+      partido.marcador_a !== undefined &&
+      partido.marcador_b !== null &&
+      partido.marcador_b !== undefined &&
+      Number.isInteger(Number(partido.marcador_a)) &&
+      Number.isInteger(Number(partido.marcador_b)) &&
+      Number(partido.marcador_a) >= 0 &&
+      Number(partido.marcador_b) >= 0
+  );
+
 export const esDeportePorSets = (deporte) => {
   const normalizado = String(deporte || "")
     .trim()
@@ -164,7 +180,11 @@ export const calcularPosiciones = (partidos, { permitirPendientes = false } = {}
     }
   });
 
-  return ["A", "B"].flatMap((grupo) => {
+  const grupos = [...new Set(
+    [...estadisticasPorGrupo.values()].map((equipo) => equipo.grupo)
+  )].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+
+  return grupos.flatMap((grupo) => {
     const posiciones = [...estadisticasPorGrupo.values()]
       .filter((equipo) => equipo.grupo === grupo)
       .sort(
@@ -181,4 +201,43 @@ export const calcularPosiciones = (partidos, { permitirPendientes = false } = {}
       posicion: indice + 1,
     }));
   });
+};
+
+export const crearCrucesFaseFinal = (posiciones) => {
+  const grupos = [...new Set(posiciones.map((equipo) => equipo.grupo))].sort(
+    (a, b) => a.localeCompare(b, "es", { sensitivity: "base" })
+  );
+  if (grupos.length !== 2 && grupos.length !== 4) {
+    throw new Error("La fase final requiere 2 o 4 grupos con al menos dos participantes.");
+  }
+
+  const posicionesPorGrupo = new Map(
+    grupos.map((grupo) => [
+      grupo,
+      posiciones
+        .filter((equipo) => equipo.grupo === grupo)
+        .sort((a, b) => a.posicion - b.posicion),
+    ])
+  );
+  if (grupos.some((grupo) => posicionesPorGrupo.get(grupo).length < 2)) {
+    throw new Error("Cada grupo necesita al menos dos participantes para crear los cruces.");
+  }
+
+  const parejasGrupos = [];
+  for (let indice = 0; indice < grupos.length; indice += 2) {
+    parejasGrupos.push([grupos[indice], grupos[indice + 1]]);
+  }
+  const ida = parejasGrupos.map(([grupoA, grupoB]) => [
+    posicionesPorGrupo.get(grupoA)[0].equipo,
+    posicionesPorGrupo.get(grupoB)[1].equipo,
+  ]);
+  const vuelta = parejasGrupos.map(([grupoA, grupoB]) => [
+    posicionesPorGrupo.get(grupoB)[0].equipo,
+    posicionesPorGrupo.get(grupoA)[1].equipo,
+  ]);
+
+  return {
+    fase: grupos.length === 2 ? "semifinal" : "cuartos",
+    cruces: [...ida, ...vuelta],
+  };
 };

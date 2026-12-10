@@ -1,5 +1,10 @@
 import { supabaseClient } from "./supabase.js";
 import {
+  columnasPartido,
+  fasesEliminatorias,
+  generarCrucesFaseFinal,
+} from "./fase-final.js";
+import {
   calcularPosiciones,
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
@@ -11,9 +16,6 @@ import { puedeGestionarEventos } from "./roles.js";
 import { agregarPanelNotificaciones } from "./notificaciones.js";
 
 const idTorneo = new URLSearchParams(window.location.search).get("torneo");
-const columnasPartido =
-  "id, torneo_id, fase, grupo, numero, participante_a, participante_b, marcador_a, marcador_b, set1_a, set1_b, set2_a, set2_b, set3_a, set3_b, set4_a, set4_b, set5_a, set5_b, detalle_sets, estado";
-const fasesEliminatorias = ["eliminatoria", "cuartos", "semifinal", "final"];
 const ordenFases = new Map(fasesEliminatorias.map((fase, indice) => [fase, indice]));
 const nombresFases = {
   eliminatoria: "Eliminación directa",
@@ -32,7 +34,14 @@ const llavesVacias = document.getElementById("llaves-vacias");
 const bracketTorneo = document.getElementById("bracket-torneo");
 const pestanaGrupos = document.getElementById("pestana-grupos");
 const pestanaLlaves = document.getElementById("pestana-llaves");
+const controlesGenerarCruces = document.getElementById("controles-cruces-fase-final");
+const botonGenerarCruces = document.getElementById("generar-cruces-fase-final");
+const estadoGenerarCruces = document.getElementById("estado-generar-cruces");
 const pestanasDetalle = [...document.querySelectorAll(".detalle-pestana")];
+let usuarioPuedeGestionarEventos = false;
+let torneoTieneFaseGrupos = false;
+let partidosGruposActuales = [];
+let partidosEliminatoriosActuales = [];
 
 const seleccionarPestana = (pestanaActiva) => {
   pestanasDetalle.forEach((pestana) => {
@@ -265,6 +274,57 @@ const renderizarLlaves = (partidos) => {
   });
 };
 
+const actualizarControlGenerarCruces = () => {
+  controlesGenerarCruces.hidden =
+    !usuarioPuedeGestionarEventos ||
+    !torneoTieneFaseGrupos ||
+    partidosGruposActuales.length === 0;
+  botonGenerarCruces.hidden = controlesGenerarCruces.hidden;
+  if (controlesGenerarCruces.hidden) return;
+
+  const faseFinalGenerada = partidosEliminatoriosActuales.length > 0;
+  botonGenerarCruces.disabled = faseFinalGenerada;
+  botonGenerarCruces.textContent = faseFinalGenerada
+    ? "✔ Fase final generada"
+    : "Generar Cruces de Fase Final";
+};
+
+const generarFaseFinalDesdeClasificacion = async () => {
+  if (!usuarioPuedeGestionarEventos || !torneoTieneFaseGrupos || !idTorneo) return;
+
+  botonGenerarCruces.disabled = true;
+  botonGenerarCruces.textContent = "Generando cruces...";
+  estadoGenerarCruces.hidden = false;
+  estadoGenerarCruces.className = "detalle-torneo-ayuda";
+  estadoGenerarCruces.textContent = "Validando resultados de la fase de grupos...";
+
+  try {
+    const resultado = await generarCrucesFaseFinal(idTorneo);
+    partidosEliminatoriosActuales = [
+      ...partidosEliminatoriosActuales,
+      ...resultado.partidos,
+    ];
+    renderizarLlaves(partidosEliminatoriosActuales);
+    seleccionarPestana(pestanaLlaves);
+    botonGenerarCruces.disabled = true;
+    botonGenerarCruces.textContent = "✔ Fase final generada";
+    estadoGenerarCruces.textContent = `${
+      resultado.fase === "cuartos" ? "Cuartos de final" : "Semifinales"
+    } generados correctamente.`;
+  } catch (error) {
+    console.error("No se pudieron generar los cruces de fase final.", error);
+    estadoGenerarCruces.className = "mensaje-error visible";
+    estadoGenerarCruces.textContent =
+      error instanceof Error
+        ? error.message
+        : "No se pudieron generar los cruces de fase final.";
+    botonGenerarCruces.disabled = false;
+    botonGenerarCruces.textContent = "Generar Cruces de Fase Final";
+  }
+};
+
+botonGenerarCruces.addEventListener("click", generarFaseFinalDesdeClasificacion);
+
 const mostrarDatosTorneo = (torneo) => {
   const formato = torneo.formato || "Llaves (Eliminación Directa)";
   const imagen = document.getElementById("imagen-torneo");
@@ -314,7 +374,8 @@ const cargarDetalleTorneo = async () => {
   const tipoFormato = obtenerTipoFormato(torneo.formato || "Llaves (Eliminación Directa)");
   pestanaGrupos.disabled = tipoFormato !== "grupos";
   if (tipoFormato === "llaves") seleccionarPestana(pestanaLlaves);
-  if (tipoFormato === "grupos") {
+  torneoTieneFaseGrupos = tipoFormato === "grupos";
+  if (torneoTieneFaseGrupos) {
     const { data: partidos, error } = await supabaseClient
       .from("partidos")
       .select(columnasPartido)
@@ -323,7 +384,8 @@ const cargarDetalleTorneo = async () => {
       .order("grupo", { ascending: true })
       .order("numero", { ascending: true });
     if (error) throw error;
-    renderizarClasificacion(partidos || []);
+    partidosGruposActuales = partidos || [];
+    renderizarClasificacion(partidosGruposActuales);
     const { data: cruces, error: errorCruces } = await supabaseClient
       .from("partidos")
       .select(columnasPartido)
@@ -331,11 +393,21 @@ const cargarDetalleTorneo = async () => {
       .in("fase", fasesEliminatorias)
       .order("numero", { ascending: true });
     if (errorCruces) throw errorCruces;
-    renderizarLlaves(cruces || []);
+    partidosEliminatoriosActuales = cruces || [];
+    renderizarLlaves(partidosEliminatoriosActuales);
+    actualizarControlGenerarCruces();
+    if (
+      partidosEliminatoriosActuales.length > 0 ||
+      window.location.hash === "#vista-llaves"
+    ) {
+      seleccionarPestana(pestanaLlaves);
+    }
     mostrarEstado("");
     return;
   }
 
+  partidosGruposActuales = [];
+  partidosEliminatoriosActuales = [];
   const { data: partidos, error } = await supabaseClient
     .from("partidos")
     .select(columnasPartido)
@@ -364,10 +436,12 @@ async function cargarPanelNotificacionesDeUsuario() {
     .single();
   if (errorPerfil) throw errorPerfil;
 
-  if (puedeGestionarEventos(perfil.rol)) {
+  usuarioPuedeGestionarEventos = puedeGestionarEventos(perfil.rol);
+  if (usuarioPuedeGestionarEventos) {
     document.getElementById("nav-gestionar-eventos").hidden = false;
     document.getElementById("nav-gestion-partidos").hidden = false;
   }
+  actualizarControlGenerarCruces();
   agregarPanelNotificaciones(document.getElementById("nav-cuenta"), perfil.rol);
 }
 

@@ -49,6 +49,9 @@ let modoSoloFechas = false;
 let urlVistaPreviaTemporal = null;
 const conteosInscripciones = new Map();
 const tamanoMaximoImagenEvento = 2 * 1024 * 1024;
+const partidosPorTorneo = new Map();
+let partidosVerificados = false;
+let estadoSorteoDisponible = true;
 const extensionesImagenEvento = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -424,6 +427,29 @@ const mostrarInscritos = async (torneo) => {
   tablaInscritos.hidden = false;
 };
 
+const reiniciarTorneo = async (torneo, boton, enlaceSorteo) => {
+  const confirmar = window.confirm(
+    "¿Estás seguro de reiniciar este torneo? Se borrarán todos los partidos y sorteos generados. Esta acción no se puede deshacer."
+  );
+  if (!confirmar) return;
+
+  boton.disabled = true;
+  boton.textContent = "Reiniciando...";
+  const { error } = await supabaseClient.rpc("reiniciar_sorteo_torneo", {
+    p_torneo_id: torneo.id,
+  });
+  if (error) throw error;
+
+  partidosPorTorneo.delete(torneo.id);
+  enlaceSorteo.href = `sorteo.html?evento=${encodeURIComponent(torneo.id)}`;
+  enlaceSorteo.removeAttribute("aria-disabled");
+  enlaceSorteo.removeAttribute("tabindex");
+  enlaceSorteo.setAttribute("aria-label", `Realizar sorteo para ${torneo.nombre || "evento"}`);
+  enlaceSorteo.textContent = "Realizar Sorteo";
+  boton.remove();
+  mostrarMensaje(mensajeOk, "Torneo reiniciado. Ya puedes realizar un nuevo sorteo.");
+};
+
 const crearTarjeta = (torneo) => {
   const articulo = document.createElement("article");
   articulo.className = "tarjeta-torneo";
@@ -505,12 +531,45 @@ const crearTarjeta = (torneo) => {
 
     const botonRealizarSorteo = document.createElement("a");
     botonRealizarSorteo.className = "btn btn-realizar-sorteo";
-    botonRealizarSorteo.href = `sorteo.html?evento=${encodeURIComponent(torneo.id)}`;
-    botonRealizarSorteo.textContent = "Realizar Sorteo";
-    botonRealizarSorteo.setAttribute(
-      "aria-label",
-      `Realizar sorteo para ${torneo.nombre || "evento"}`
-    );
+    const tienePartidos = partidosPorTorneo.has(torneo.id);
+    const sorteoRealizado =
+      tienePartidos ||
+      (estadoSorteoDisponible && torneo.estado_sorteo !== "borrador");
+    const puedeConsultarEstado = estadoSorteoDisponible && partidosVerificados;
+    if (puedeConsultarEstado && !sorteoRealizado) {
+      botonRealizarSorteo.href = `sorteo.html?evento=${encodeURIComponent(torneo.id)}`;
+      botonRealizarSorteo.textContent = "Realizar Sorteo";
+      botonRealizarSorteo.setAttribute(
+        "aria-label",
+        `Realizar sorteo para ${torneo.nombre || "evento"}`
+      );
+    } else {
+      botonRealizarSorteo.setAttribute("aria-disabled", "true");
+      botonRealizarSorteo.tabIndex = -1;
+      botonRealizarSorteo.textContent = sorteoRealizado
+        ? "✔ Sorteo Realizado"
+        : "Sorteo no disponible";
+      botonRealizarSorteo.setAttribute(
+        "aria-label",
+        sorteoRealizado
+          ? `Sorteo realizado para ${torneo.nombre || "evento"}`
+          : `Sorteo deshabilitado: no se pudo comprobar si ${torneo.nombre || "el evento"} ya tiene partidos`
+      );
+    }
+
+    const botonReiniciar = document.createElement("button");
+    botonReiniciar.className = "btn btn-reiniciar-torneo";
+    botonReiniciar.type = "button";
+    botonReiniciar.textContent = "Reiniciar Torneo";
+    botonReiniciar.setAttribute("aria-label", `Reiniciar torneo ${torneo.nombre || ""}`.trim());
+    botonReiniciar.addEventListener("click", () => {
+      reiniciarTorneo(torneo, botonReiniciar, botonRealizarSorteo).catch((error) => {
+        console.error("No se pudo reiniciar el torneo.", error);
+        mostrarMensaje(mensajeError, `No se pudo reiniciar el torneo. ${error.message}`);
+        botonReiniciar.disabled = false;
+        botonReiniciar.textContent = "Reiniciar Torneo";
+      });
+    });
 
     const botonGestionarPartidos = document.createElement("a");
     botonGestionarPartidos.className = "btn btn-gestionar-partidos";
@@ -530,6 +589,7 @@ const crearTarjeta = (torneo) => {
       botonAplazar,
       botonCancelar
     );
+    if (puedeConsultarEstado && sorteoRealizado) acciones.append(botonReiniciar);
     articulo.append(acciones);
   }
 
@@ -577,10 +637,11 @@ const aplicarFiltrosEventos = () => {
 };
 
 const cargarEventos = async () => {
+  estadoSorteoDisponible = true;
   let { data, error } = await supabaseClient
     .from("torneos")
     .select(
-      "id, nombre, deporte, modalidad, formato, reglas_personalizadas, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
+      "id, nombre, deporte, modalidad, formato, estado_sorteo, reglas_personalizadas, inscripciones_inicio, inscripciones_fin, fecha_inicio, fecha_fin, cupos, estado, imagen_url"
     )
     .order("fecha_inicio", { ascending: true });
 
@@ -589,7 +650,7 @@ const cargarEventos = async () => {
     error &&
     (error.code === "42703" ||
       error.code === "PGRST204" ||
-      /inscripciones_inicio|inscripciones_fin|fecha_fin|imagen_url/i.test(error.message))
+      /inscripciones_inicio|inscripciones_fin|fecha_fin|imagen_url|estado_sorteo/i.test(error.message))
   ) {
     const resultadoAnterior = await supabaseClient
       .from("torneos")
@@ -600,6 +661,7 @@ const cargarEventos = async () => {
     data = resultadoAnterior.data;
     error = resultadoAnterior.error;
     fechasDisponibles = !error;
+    estadoSorteoDisponible = false;
   }
 
   if (error) {
@@ -658,6 +720,28 @@ const cargarEventos = async () => {
       mensajeEventos,
       `No se pudieron cargar los conteos de inscritos. Ejecuta la migración contadores_y_gestion_inscripciones en Supabase. ${errorConteos.message}`
     );
+  }
+  if (!estadoSorteoDisponible) {
+    mostrarMensaje(
+      mensajeEventos,
+      "La gestión segura de sorteos requiere ejecutar la migración fase_final_y_reinicio en Supabase."
+    );
+  }
+  partidosPorTorneo.clear();
+  partidosVerificados = false;
+  const { data: partidos, error: errorPartidos } = await supabaseClient
+    .from("partidos")
+    .select("torneo_id")
+    .in("torneo_id", eventosActivos.map((torneo) => torneo.id));
+  if (errorPartidos) {
+    console.error("No se pudo comprobar si los torneos ya tienen partidos.", errorPartidos);
+    mostrarMensaje(
+      mensajeEventos,
+      `No se pudo verificar si ya se realizaron sorteos. Los botones de sorteo quedan deshabilitados. ${errorPartidos.message}`
+    );
+  } else {
+    partidosVerificados = true;
+    (partidos || []).forEach((partido) => partidosPorTorneo.set(partido.torneo_id, true));
   }
   listaTorneos.replaceChildren(...eventosActivos.map(crearTarjeta));
   actualizarOpcionesDeporte(eventosActivos);

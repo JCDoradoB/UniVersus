@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS public.torneos (
   deporte text NOT NULL,
   modalidad text NOT NULL DEFAULT 'individual',
   formato text NOT NULL DEFAULT 'Llaves (Eliminación Directa)',
+  estado_sorteo text NOT NULL DEFAULT 'borrador',
   inscripciones_inicio date,
   inscripciones_fin date,
   fecha_inicio date,
@@ -40,6 +41,8 @@ CREATE TABLE IF NOT EXISTS public.torneos (
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT torneos_modalidad_check
     CHECK (modalidad IN ('individual', 'equipos')),
+  CONSTRAINT torneos_estado_sorteo_check
+    CHECK (estado_sorteo IN ('borrador', 'realizado')),
   CONSTRAINT torneos_cupos_check
     CHECK (cupos IS NULL OR cupos > 0),
   CONSTRAINT torneos_rango_inscripciones_check
@@ -63,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.torneos (
 CREATE TABLE IF NOT EXISTS public.partidos (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     torneo_id uuid NOT NULL REFERENCES public.torneos(id) ON DELETE CASCADE,
-    fase text NOT NULL CHECK (fase IN ('grupos', 'eliminatoria', 'semifinal')),
+    fase text NOT NULL CHECK (fase IN ('grupos', 'eliminatoria', 'cuartos', 'semifinal', 'final')),
     grupo text NOT NULL DEFAULT '',
     numero integer NOT NULL CHECK (numero > 0),
     participante_a text NOT NULL,
@@ -170,6 +173,7 @@ CREATE TABLE IF NOT EXISTS public.notificaciones (
 ALTER TABLE public.torneos
   ADD COLUMN IF NOT EXISTS modalidad text NOT NULL DEFAULT 'individual',
   ADD COLUMN IF NOT EXISTS formato text NOT NULL DEFAULT 'Llaves (Eliminación Directa)',
+  ADD COLUMN IF NOT EXISTS estado_sorteo text NOT NULL DEFAULT 'borrador',
   ADD COLUMN IF NOT EXISTS inscripciones_inicio date,
   ADD COLUMN IF NOT EXISTS inscripciones_fin date,
   ADD COLUMN IF NOT EXISTS fecha_fin date,
@@ -187,6 +191,16 @@ BEGIN
     ALTER TABLE public.torneos
       ADD CONSTRAINT torneos_modalidad_check
       CHECK (modalidad IN ('individual', 'equipos'));
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'torneos_estado_sorteo_check'
+      AND conrelid = 'public.torneos'::regclass
+  ) THEN
+    ALTER TABLE public.torneos
+      ADD CONSTRAINT torneos_estado_sorteo_check
+      CHECK (estado_sorteo IN ('borrador', 'realizado'));
   END IF;
 
   IF NOT EXISTS (

@@ -1337,9 +1337,51 @@ main > article:last-of-type {
   background: var(--uv-teal-700);
 }
 
+.acciones-torneo .btn-realizar-sorteo:disabled,
+.acciones-torneo .btn-realizar-sorteo[aria-disabled="true"] {
+  border: 1px solid #888888;
+  background: #f5f5f5;
+  color: #888888;
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+  box-shadow: none;
+}
+
+.acciones-torneo .btn-reiniciar-torneo {
+  border: 1px solid #d0d0d0;
+  background: transparent;
+  color: #666666;
+}
+
+.acciones-torneo .btn-reiniciar-torneo:hover,
+.acciones-torneo .btn-reiniciar-torneo:focus-visible {
+  border-color: #b8b8b8;
+  background: #f5f5f5;
+}
+
 .acciones-torneo .btn-gestionar-partidos {
   border-color: var(--uv-ink-800);
   background: var(--uv-ink-800);
+}
+
+.controles-cruces-fase-final {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.controles-cruces-fase-final[hidden],
+.btn-generar-cruces[hidden] {
+  display: none;
+}
+
+.btn-generar-cruces {
+  width: 100%;
+  min-height: 3.75rem;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
 }
 
 .acciones-torneo .btn-editar,
