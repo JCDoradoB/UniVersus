@@ -43,12 +43,10 @@ Consultar el total de usuarios registrados (administración).
 
 Tecnologías:  
 
-Capa	Herramienta
-Interfaz	HTML5, CSS3 y JavaScript con módulos ES (sin framework)
-Backend y datos	Supabase (Auth, PostgreSQL y políticas RLS)
-Cliente	@supabase/supabase-js v2, cargado desde CDN
-Edición local	Visual Studio Code con Live Server
-Diseño y gestión	Figma, GitHub y Trello
+- Capa	Herramienta
+- Interfaz	HTML5, CSS3 y JavaScript con módulos ES (sin framework)
+- Cliente	@supabase/supabase-js v2, cargado desde CDN
+
 Estructura del proyecto
 text
 UniVersus/
@@ -101,16 +99,6 @@ npx serve .
 
 Luego abre http://localhost:8080.
 
-
-Configuración de Supabase
-Crea un proyecto en Supabase.
-En el editor SQL, ejecuta en orden los scripts de supabase/schema/:
-01_tablas.sql
-02_politicas_seguridad.sql
-03_funciones_y_consultas.sql
-04_politicas_partidos.sql
-Revisa supabase/migrations/, que guarda el historial de cambios con su fecha. Si partes de una base nueva, comprueba qué migraciones ya están incluidas en el esquema antes de aplicarlas.
-Abre js/supabase.js y reemplaza la URL del proyecto y la clave pública (publishable / anon key) por las tuyas.
 
 Tablas principales: perfiles, torneos, partidos, inscripciones y notificaciones.
 
