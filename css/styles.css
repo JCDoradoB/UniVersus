@@ -8,6 +8,7 @@
   --color-abierto: #1b5e20;
   --color-en-curso: #0d47a1;
   --color-finalizado: #4a4a4a;
+  --uv-font-sans: "Segoe UI", "Helvetica Neue", Helvetica, Verdana, Arial, sans-serif;
   --radio: 8px;
   --sombra: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
@@ -16,6 +17,7 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  font-family: var(--uv-font-sans);
 }
 
 html,
@@ -26,7 +28,7 @@ body {
 
 body {
   min-height: 100vh;
-  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: var(--uv-font-sans);
   background: var(--color-fondo);
   color: var(--color-texto);
   line-height: 1.5;

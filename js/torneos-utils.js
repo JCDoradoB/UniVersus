@@ -1,24 +1,47 @@
 export const esTorneoCancelado = (torneo) =>
   String(torneo?.estado || "").trim().toLowerCase() === "cancelado";
 
+export const obtenerFechaBogota = (fechaActual = new Date()) => {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Bogota",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(fechaActual);
+  const obtenerParte = (tipo) => partes.find((parte) => parte.type === tipo)?.value;
+  return `${obtenerParte("year")}-${obtenerParte("month")}-${obtenerParte("day")}`;
+};
+
+export const sumarDiasAFecha = (fecha, dias) => {
+  const [year, month, day] = fecha.split("-").map(Number);
+  const resultado = new Date(Date.UTC(year, month - 1, day + dias));
+  return resultado.toISOString().slice(0, 10);
+};
+
+export const formatearFechaBogota = (fecha) => {
+  if (!fecha) return "Por definir";
+  const fechaUTC = new Date(`${fecha}T12:00:00Z`);
+  if (Number.isNaN(fechaUTC.getTime())) return fecha;
+  return fechaUTC.toLocaleDateString("es-CO", {
+    timeZone: "America/Bogota",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
 export const obtenerEstadoInscripcion = (torneo, fechaActual = new Date()) => {
   if (esTorneoCancelado(torneo)) return "cancelado";
 
-  const hoy = new Date(
-    fechaActual.getFullYear(),
-    fechaActual.getMonth(),
-    fechaActual.getDate()
-  );
-  const inicio = torneo.inscripciones_inicio
-    ? new Date(`${torneo.inscripciones_inicio}T00:00:00`)
-    : null;
-  const fin = torneo.inscripciones_fin
-    ? new Date(`${torneo.inscripciones_fin}T00:00:00`)
-    : null;
+  const hoy = obtenerFechaBogota(fechaActual);
+  const inicio = String(torneo.inscripciones_inicio || "");
+  const fin = String(torneo.inscripciones_fin || "");
 
-  if (!inicio || Number.isNaN(inicio.getTime())) return "proximamente";
+  if (!inicio || Number.isNaN(Date.parse(`${inicio}T00:00:00Z`))) {
+    return "proximamente";
+  }
   if (hoy < inicio) return "proximamente";
-  if (!fin || Number.isNaN(fin.getTime())) return "cerrado";
+  if (!fin || Number.isNaN(Date.parse(`${fin}T00:00:00Z`))) return "cerrado";
   if (hoy > fin) return "cerrado";
   return "abierto";
 };

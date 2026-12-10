@@ -50,7 +50,8 @@ if (window.location.protocol === "file:") {
 
   const fecha = (valor) => {
     if (!valor) return "Por definir";
-    return new Date(`${valor}T00:00:00`).toLocaleDateString("es-CO", {
+    return new Date(`${valor}T12:00:00Z`).toLocaleDateString("es-CO", {
+      timeZone: "America/Bogota",
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -58,12 +59,18 @@ if (window.location.protocol === "file:") {
   };
 
   const estadoInscripcion = (torneo) => {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const inicio = new Date(`${torneo.fechaInicioInscripcion}T00:00:00`);
-    const fin = new Date(`${torneo.fechaFinInscripcion}T00:00:00`);
-    if (hoy < inicio) return ["Próximamente", "chip-proximamente"];
-    if (hoy > fin) return ["Cerrado", "chip-cerrado"];
+    const partesHoy = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Bogota",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const partes = Object.fromEntries(
+      partesHoy.map(({ type, value }) => [type, value])
+    );
+    const hoy = `${partes.year}-${partes.month}-${partes.day}`;
+    if (hoy < torneo.fechaInicioInscripcion) return ["Próximamente", "chip-proximamente"];
+    if (hoy > torneo.fechaFinInscripcion) return ["Cerrado", "chip-cerrado"];
     return ["Abierto", "chip-abierto"];
   };
 

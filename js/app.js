@@ -4,6 +4,7 @@ import {
   etiquetaCuposDisponibles,
   etiquetaEstadoInscripcion,
   esTorneoCancelado,
+  formatearFechaBogota,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
 import { normalizarRol, puedeGestionarEventos } from "./roles.js";
@@ -54,18 +55,7 @@ const marcarComoInscrito = (torneoId) => {
   boton.classList.add("btn-inscrito");
 };
 
-const formatearFecha = (fecha) => {
-  if (!fecha) return "Por definir";
-
-  const fechaLocal = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(fechaLocal.getTime())) return fecha;
-
-  return fechaLocal.toLocaleDateString("es-CO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-};
+const formatearFecha = formatearFechaBogota;
 
 const formatearRangoFechas = (inicio, fin) =>
   `${formatearFecha(inicio)} – ${formatearFecha(fin)}`;

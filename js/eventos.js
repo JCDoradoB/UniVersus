@@ -8,7 +8,10 @@ import {
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
   esTorneoCancelado,
+  formatearFechaBogota,
+  obtenerFechaBogota,
   obtenerEstadoInscripcion,
+  sumarDiasAFecha,
 } from "./torneos-utils.js";
 
 const seccionCrear = document.getElementById("seccion-crear");
@@ -299,6 +302,7 @@ document.getElementById("abrir-formulario").addEventListener("click", () => {
   eventoEnEdicion = null;
   limpiarDeporteLegado();
   formulario.reset();
+  actualizarValidacionFechas();
   actualizarAyudaModalidad();
   prepararImagenEvento();
   tituloFormulario.textContent = "Crear un evento";
@@ -314,6 +318,7 @@ const cerrarFormulario = () => {
   limpiarMensaje(mensajeError);
   limpiarDeporteLegado();
   formulario.reset();
+  actualizarValidacionFechas();
   actualizarAyudaModalidad();
   prepararImagenEvento();
   eventoEnEdicion = null;
@@ -331,16 +336,69 @@ contadorUsuarios.addEventListener("click", () => {
 dialogoInscritos.addEventListener("click", (evento) => {
   if (evento.target === dialogoInscritos) dialogoInscritos.close();
 });
-const formatearFecha = (fecha) => {
-  if (!fecha) return "Por definir";
-  const fechaLocal = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(fechaLocal.getTime())) return fecha;
-  return fechaLocal.toLocaleDateString("es-CO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+const formatearFecha = formatearFechaBogota;
+
+const actualizarValidacionFechas = () => {
+  const fechaInscripcionesInicio = formulario.elements.inscripciones_inicio;
+  const fechaInscripcionesFin = formulario.elements.inscripciones_fin;
+  const fechaInicioEvento = formulario.elements.fecha_inicio;
+  const fechaFinEvento = formulario.elements.fecha_fin;
+  const fechaMinimaEvento = sumarDiasAFecha(obtenerFechaBogota(), 5);
+  const inicioEvento = fechaInicioEvento.value;
+  const finInscripciones = fechaInscripcionesFin.value;
+  const inicioInscripciones = fechaInscripcionesInicio.value;
+
+  fechaInicioEvento.min = fechaMinimaEvento;
+  fechaFinEvento.min = inicioEvento || "";
+  fechaInscripcionesFin.max = inicioEvento
+    ? sumarDiasAFecha(inicioEvento, -1)
+    : "";
+
+  const errores = [
+    [
+      fechaInscripcionesInicio,
+      document.getElementById("error-inscripciones-inicio"),
+      inicioInscripciones && finInscripciones && inicioInscripciones > finInscripciones
+        ? "El inicio de inscripciones debe ser el mismo día o anterior a su fecha de fin."
+        : "",
+    ],
+    [
+      fechaInscripcionesFin,
+      document.getElementById("error-inscripciones-fin"),
+      finInscripciones && inicioEvento && finInscripciones >= inicioEvento
+        ? "La fecha de fin de inscripción debe ser anterior al inicio del evento."
+        : "",
+    ],
+    [
+      fechaInicioEvento,
+      document.getElementById("error-fecha-inicio"),
+      inicioEvento && inicioEvento < fechaMinimaEvento
+        ? "La fecha de inicio del evento debe ser al menos 5 días después de hoy para permitir inscripciones."
+        : "",
+    ],
+    [
+      fechaFinEvento,
+      document.getElementById("error-fecha-fin"),
+      fechaFinEvento.value && inicioEvento && fechaFinEvento.value < inicioEvento
+        ? "La fecha de fin del evento debe ser igual o posterior a su fecha de inicio."
+        : "",
+    ],
+  ];
+
+  errores.forEach(([campo, mensajeElemento, mensaje]) => {
+    campo.setCustomValidity(mensaje);
+    mensajeElemento.textContent = mensaje;
+    mensajeElemento.hidden = !mensaje;
+    mensajeElemento.classList.toggle("visible", Boolean(mensaje));
   });
 };
+
+[
+  formulario.elements.inscripciones_inicio,
+  formulario.elements.inscripciones_fin,
+  formulario.elements.fecha_inicio,
+  formulario.elements.fecha_fin,
+].forEach((campo) => campo.addEventListener("input", actualizarValidacionFechas));
 
 const configurarCamposSoloFechas = (soloFechas) => {
   const camposDeFecha = new Set([
@@ -370,6 +428,7 @@ const editarEvento = (torneo, soloFechas = false) => {
   formulario.elements.inscripciones_fin.value = torneo.inscripciones_fin || "";
   formulario.elements.fecha_inicio.value = torneo.fecha_inicio || "";
   formulario.elements.fecha_fin.value = torneo.fecha_fin || "";
+  actualizarValidacionFechas();
   formulario.elements.cupos.value = torneo.cupos ?? "";
   prepararImagenEvento(torneo);
   limpiarMensaje(mensajeError);
@@ -828,6 +887,7 @@ formulario.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   limpiarMensaje(mensajeError);
   limpiarMensaje(mensajeOk);
+  actualizarValidacionFechas();
 
   const archivoImagen = campoImagenEvento.files?.[0] || null;
   const errorImagen = validarArchivoImagenEvento(archivoImagen);
@@ -863,8 +923,8 @@ formulario.addEventListener("submit", async (evento) => {
     mostrarMensaje(mensajeError, "Revisa las fechas: cada inicio debe ser el mismo día o anterior a su fin.");
     return;
   }
-  if (finInscripciones > inicioEvento) {
-    mostrarMensaje(mensajeError, "Cambia «Fin de inscripciones»: debe ser el mismo día o antes del «Inicio del evento».");
+  if (finInscripciones >= inicioEvento) {
+    mostrarMensaje(mensajeError, "Cambia «Fin de inscripciones»: debe ser anterior al «Inicio del evento».");
     return;
   }
 
@@ -952,6 +1012,7 @@ formulario.addEventListener("submit", async (evento) => {
         String(eventoAplazado.fecha_fin || "") !== finEvento);
     limpiarDeporteLegado();
     formulario.reset();
+    actualizarValidacionFechas();
     actualizarAyudaModalidad();
     limpiarVistaPreviaImagenEvento();
     dialogoEvento.close();

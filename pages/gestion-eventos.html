@@ -190,20 +190,48 @@
                 </div>
                 <div class="form-grupo">
                   <label for="inscripciones_inicio">Inicio de inscripciones</label>
-                  <input id="inscripciones_inicio" name="inscripciones_inicio" type="date" required />
+                  <input
+                    id="inscripciones_inicio"
+                    name="inscripciones_inicio"
+                    type="date"
+                    aria-describedby="error-inscripciones-inicio"
+                    required
+                  />
+                  <p id="error-inscripciones-inicio" class="mensaje-error" hidden></p>
                 </div>
                 <div class="form-grupo">
                   <label for="inscripciones_fin">Fin de inscripciones</label>
-                  <input id="inscripciones_fin" name="inscripciones_fin" type="date" aria-describedby="ayuda-fechas" required />
+                  <input
+                    id="inscripciones_fin"
+                    name="inscripciones_fin"
+                    type="date"
+                    aria-describedby="ayuda-fechas error-inscripciones-fin"
+                    required
+                  />
                   <p id="ayuda-fechas" class="ayuda">Las inscripciones deben terminar antes de que empiece el evento.</p>
+                  <p id="error-inscripciones-fin" class="mensaje-error" hidden></p>
                 </div>
                 <div class="form-grupo">
                   <label for="fecha_inicio">Inicio del evento</label>
-                  <input id="fecha_inicio" name="fecha_inicio" type="date" required />
+                  <input
+                    id="fecha_inicio"
+                    name="fecha_inicio"
+                    type="date"
+                    aria-describedby="error-fecha-inicio"
+                    required
+                  />
+                  <p id="error-fecha-inicio" class="mensaje-error" hidden></p>
                 </div>
                 <div class="form-grupo">
                   <label for="fecha_fin">Fin del evento</label>
-                  <input id="fecha_fin" name="fecha_fin" type="date" required />
+                  <input
+                    id="fecha_fin"
+                    name="fecha_fin"
+                    type="date"
+                    aria-describedby="error-fecha-fin"
+                    required
+                  />
+                  <p id="error-fecha-fin" class="mensaje-error" hidden></p>
                 </div>
                 <div class="form-grupo">
                   <label for="cupos">Cupos (participantes o equipos)</label>

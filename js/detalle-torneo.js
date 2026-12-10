@@ -9,6 +9,7 @@ import {
   claseEstadoInscripcion,
   etiquetaEstadoInscripcion,
   esResultadoFinalizado,
+  formatearFechaBogota,
   formatearResultadoPartido,
   obtenerEstadoInscripcion,
 } from "./torneos-utils.js";
@@ -98,16 +99,7 @@ const obtenerTipoFormato = (formato) => {
   throw new Error("El formato de este torneo no es compatible con la vista de resultados.");
 };
 
-const formatearFecha = (fecha) => {
-  if (!fecha) return "Por definir";
-  const fechaLocal = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(fechaLocal.getTime())) return "Por definir";
-  return fechaLocal.toLocaleDateString("es-CO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-};
+const formatearFecha = formatearFechaBogota;
 
 const esResultadoValido = (partido) =>
   esResultadoFinalizado(partido) &&
