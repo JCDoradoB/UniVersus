@@ -50,10 +50,10 @@ Tecnologías:
 Estructura del proyecto
 text
 UniVersus/
-├── index.html                 # Inicio con la lista pública de torneos
-├── css/
-│   └── styles.css             # Estilos, paleta y modos de accesibilidad
-├── js/
+index.html                 # Inicio con la lista pública de torneos
+---css/
+--- styles.css             # Estilos, paleta y modos de accesibilidad
+--- js/
 │   ├── supabase.js            # Cliente de Supabase
 │   ├── app.js                 # Lista pública y inscripción
 │   ├── auth.js                # Inicio de sesión y registro
