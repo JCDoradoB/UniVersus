@@ -304,7 +304,7 @@ const iniciar = async () => {
   }
 
   if (normalizarRol(perfil.rol) !== "administrador") {
-    window.location.replace("torneos.html");
+    window.location.replace("../index.html#torneos");
     return;
   }
 

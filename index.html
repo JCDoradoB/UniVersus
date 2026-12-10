@@ -40,7 +40,7 @@
     <main id="contenido" tabindex="-1">
       <section class="hero hero--home" aria-labelledby="titulo-principal">
         <div class="hero-contenido">
-          <p class="hero-eyebrow">Universidad del Valle · Deporte y eSports</p>
+          <p class="hero-eyebrow">UniVersus</p>
           <h1 id="titulo-principal">La competencia de la U empieza aquí.</h1>
           <p class="hero-lead">
             Encuentra torneos tradicionales y de eSports en un solo lugar. Revisa fechas,
@@ -106,12 +106,34 @@
           <p class="eyebrow">Convocatorias activas</p>
           <h2 id="titulo-torneos">Torneos disponibles</h2>
           <p>
-            Elige tu próximo reto. Cada tarjeta indica el estado de las inscripciones y las
-            fechas del evento.
+            Busca por nombre o filtra por deporte. Cada tarjeta indica el estado de las
+            inscripciones y las fechas del evento.
           </p>
         </div>
+        <form id="filtros-torneos" class="barra-filtros" role="search">
+          <div class="form-grupo">
+            <label for="buscar-torneo">Buscar por nombre</label>
+            <input
+              id="buscar-torneo"
+              type="search"
+              placeholder="Ej. Copa universitaria"
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-grupo">
+            <label for="filtro-deporte">Deporte</label>
+            <select id="filtro-deporte">
+              <option value="">Todos los deportes</option>
+            </select>
+          </div>
+          <button class="btn btn-buscar-filtros" type="submit">Buscar torneos</button>
+        </form>
         <p id="mensaje-vacio" class="mensaje" role="status" hidden>Cargando torneos...</p>
         <p id="mensaje-inscripcion-ok" class="mensaje-ok" role="status" hidden></p>
+        <p id="mensaje-sin-resultados" class="mensaje" role="status" hidden>
+          No hay torneos que coincidan con la búsqueda y el deporte seleccionados. Prueba con
+          otro nombre o elige «Todos los deportes».
+        </p>
         <div id="lista-torneos" class="torneos-grid"></div>
       </section>
 
@@ -192,10 +214,7 @@
           </p>
         </div>
         <nav class="footer-nav" aria-label="Enlaces del pie de página">
-          <a href="pages/torneos.html">Explorar torneos</a>
-          <a href="pages/perfil.html">Mi perfil y accesibilidad</a>
           <a href="pages/politica-privacidad.html">Privacidad</a>
-          <a href="#contenido">Volver al inicio</a>
         </nav>
         <p class="footer-legal">
           Proyecto de Diseño de Contenido para Interfaces de Usuario · Universidad del Valle ·

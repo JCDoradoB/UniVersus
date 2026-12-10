@@ -596,7 +596,7 @@ const cargarEvento = async () => {
   if (errorPerfil) throw errorPerfil;
 
   if (!puedeGestionarEventos(perfil.rol)) {
-    window.location.replace("torneos.html");
+    window.location.replace("../index.html#torneos");
     return;
   }
 

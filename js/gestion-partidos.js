@@ -1364,7 +1364,7 @@ const iniciar = async () => {
 
   const rol = normalizarRol(perfil.rol);
   if (!puedeGestionarEventos(rol)) {
-    window.location.replace("torneos.html");
+    window.location.replace("../index.html#torneos");
     return;
   }
 

@@ -145,7 +145,7 @@ if (formularioLogin) {
 
       window.location.href = puedeGestionarEventos(perfil.rol)
         ? "gestion-eventos.html"
-        : "torneos.html";
+        : "../index.html#torneos";
     } catch (error) {
       console.error(error);
       mostrarMensaje(mensajeError, "No pudimos iniciar la sesión. Revisa tu conexión a internet e inténtalo de nuevo.");
